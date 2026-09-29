@@ -1,0 +1,45 @@
+{
+  "schema": "adavgtt_third_party_sources_v1",
+  "purpose": "offline provenance for the backend trees used by AdaVGGT",
+  "checkout_note": "third_party contains vendored minimal runtime source closures; model weights and datasets remain external.",
+  "backends": {
+    "sam3": {
+      "path": "third_party/sam3",
+      "source_url": "https://github.com/facebookresearch/sam3.git",
+      "reported_commit": "8e451d5eb43c817b64ae7577fb7b9ae223db88a9",
+      "revision_status": "reported_by_sam3_repo_only_bundle_manifest; not git-verified in this checkout",
+      "source_archive": "sam3_repo_only_bundle.zip",
+      "source_archive_sha256": "18ec2dd034ece6e1395f7e5682801aa9c906d5828f83fccab427d7de78523a6b",
+      "checkout_kind": "vendored_runtime_source",
+      "source_archive_workspace_path": "sam3_repo_only_bundle.zip",
+      "vendored_scope": "sam3 Python package, runtime assets, license, README, and pyproject",
+      "vendored_file_count": 196,
+      "vendored_tree_sha256": "b02b8d785371b2bff62c7a536aa10b295e5168f2693e4860fb0e33bc7f3746b0"
+    },
+    "vggt_long": {
+      "path": "third_party/vggt_long",
+      "source_url": "https://github.com/DengKaiCQ/VGGT-Long.git",
+      "commit": "c160869d1d99c96bb227f414afb3bc68c29c9a76",
+      "revision_status": "runtime source exported from the local Git object at HEAD",
+      "checkout_kind": "vendored_runtime_source",
+      "vendored_scope": "LoopModels, base_models, loop_utils, fastloop, configs, license, README, requirements, and setup; weights excluded",
+      "vendored_file_count": 276,
+      "vendored_tree_sha256": "da0c59d34d2008e6b988f72ca7c43926bb8a7534079ccbc8d5b44aae5d075a1c"
+    },
+    "vggt_align": {
+      "path": "third_party/vggt_align",
+      "source_url": null,
+      "reported_commit": "4fbb1b48aff24c3e2df4a644d9c6267ba8f004c5",
+      "revision_status": "reported_by_archive_comment; upstream URL not recoverable offline",
+      "source_archive": "vggt_align/VGGT-Align-main.zip",
+      "source_archive_sha256": "ee10815502125f1fa6f51532752874b68ef9951ebfe9cc3ae34f210eb6fea247",
+      "checkout_kind": "vendored_runtime_source",
+      "source_archive_workspace_path": "vggt_align/VGGT-Align-main.zip",
+      "vendored_scope": "scale_prior, loop_utils, fastloop, license, README, requirements, and setup",
+      "vendored_file_count": 15,
+      "vendored_tree_sha256": "9be3b1a3054e22212e7883689a7705251a7a03fa7a17d3bd6784459a1ad3519a"
+    }
+  },
+  "release_action": "The vendored runtime sources are offline-ready. A Git release may instead replace them with pinned submodule gitlinks; confirm the VGGT-Align remote URL before doing so.",
+  "vendored_tree_hash": "SHA256 over sorted source files: uint32_be(path_len) + UTF-8 relative path + uint64_be(content_len) + content; excludes __pycache__, pyc/pyo/Numba cache files, and external weights except weights/README.md"
+}
