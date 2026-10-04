@@ -1,0 +1,85 @@
+{
+  "schema": "adavggt_pointcloud_case_reel_v1",
+  "source_gallery": "/high_perf_store3/l3_data/shaoyao/models/vggt/.tmp/kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded",
+  "paper_pdf": "/high_perf_store3/l3_data/shaoyao/models/vggt/.paper/pdfs/pointcloud.pdf",
+  "paper_visible_cases": [
+    "027",
+    "003",
+    "040",
+    "006"
+  ],
+  "selection_note": "Six case IDs are visible in the embedded Visio JPEG; the page crop shows four of them.",
+  "render": {
+    "width": 1600,
+    "height": 900,
+    "fps": 24,
+    "seconds_per_case": 2.8,
+    "intermediate_pngs_copied_to_site": false
+  },
+  "cases": [
+    {
+      "case": "027",
+      "image_path": "/high_perf_store3/l3_data/shaoyao/models/vggt/.tmp/kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded/case_027.png",
+      "source_key": "06:22:675",
+      "sequence": "06",
+      "chunk": "22",
+      "frame": "675",
+      "paper_visible": true,
+      "sha256": "e7d882b6e4588be0fc26d15bef3baed2a6d05e4720c72100bf6cd53f87e4b523"
+    },
+    {
+      "case": "003",
+      "image_path": "/high_perf_store3/l3_data/shaoyao/models/vggt/.tmp/kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded/case_003.png",
+      "source_key": "03:21:645",
+      "sequence": "03",
+      "chunk": "21",
+      "frame": "645",
+      "paper_visible": true,
+      "sha256": "35f67d0b1313b01c9738d6b1fc39e9891ceecdd909ec2ca7384915bc446fe40d"
+    },
+    {
+      "case": "040",
+      "image_path": "/high_perf_store3/l3_data/shaoyao/models/vggt/.tmp/kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded/case_040.png",
+      "source_key": "02:151:4545",
+      "sequence": "02",
+      "chunk": "151",
+      "frame": "4545",
+      "paper_visible": true,
+      "sha256": "cc6892f5a464e178bbfdedf803e95c8c6be9c363353a4f4b3bac145a46bc2825"
+    },
+    {
+      "case": "006",
+      "image_path": "/high_perf_store3/l3_data/shaoyao/models/vggt/.tmp/kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded/case_006.png",
+      "source_key": "09:25:765",
+      "sequence": "09",
+      "chunk": "25",
+      "frame": "765",
+      "paper_visible": true,
+      "sha256": "90903848c440eb5660bc6cb26fdb8a90ec47e718d76279a3d5f3f51b900095d9"
+    },
+    {
+      "case": "038",
+      "image_path": "/high_perf_store3/l3_data/shaoyao/models/vggt/.tmp/kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded/case_038.png",
+      "source_key": "02:55:1665",
+      "sequence": "02",
+      "chunk": "55",
+      "frame": "1665",
+      "paper_visible": false,
+      "sha256": "168af1d3cd4b1c911e082d28402d4ee35338eac93d5b6b55feb16d5076293ceb"
+    },
+    {
+      "case": "030",
+      "image_path": "/high_perf_store3/l3_data/shaoyao/models/vggt/.tmp/kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded/case_030.png",
+      "source_key": "01:33:1005",
+      "sequence": "01",
+      "chunk": "33",
+      "frame": "1005",
+      "paper_visible": false,
+      "sha256": "feebf68ab5d4301c30a6798414479afff718463ab35c19bfbe28befb47a0aa04"
+    }
+  ],
+  "outputs": {
+    "webm": "/high_perf_store3/l3_data/shaoyao/models/vggt/AdaVGGT/site/assets/kitti_pointcloud_case_reel.webm",
+    "mp4": "/high_perf_store3/l3_data/shaoyao/models/vggt/AdaVGGT/site/assets/kitti_pointcloud_case_reel.mp4"
+  }
+}
