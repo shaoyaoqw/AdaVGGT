@@ -374,11 +374,11 @@ def _parse_payload(
     )
     global_intrinsic_space = str(
         payload.get("intrinsics_space", payload.get("K_space", "original")))
-    legacy_mask_space = str(payload.get("mask_space", "original"))
+    default_mask_space = str(payload.get("mask_space", "original"))
     global_sky_mask_space = str(
-        payload.get("sky_mask_space", legacy_mask_space))
+        payload.get("sky_mask_space", default_mask_space))
     global_valid_mask_space = str(
-        payload.get("valid_mask_space", legacy_mask_space))
+        payload.get("valid_mask_space", default_mask_space))
 
     raw_frames = payload.get("frames")
     if raw_frames is not None:
@@ -488,7 +488,7 @@ def _parse_payload(
             sky_value, root, description=f"sky_masks[{i}]")
         valid_path = _resolve_mask_value(
             valid_value, root, description=f"valid_masks[{i}]")
-        frame_mask_space = str(frame_data.get("mask_space", legacy_mask_space))
+        frame_mask_space = str(frame_data.get("mask_space", default_mask_space))
         sky_mask_space = str(frame_data.get(
             "sky_mask_space", global_sky_mask_space
             if "mask_space" not in frame_data else frame_mask_space))
@@ -642,10 +642,7 @@ def load_window(
     """Load one sequence slice into the common online input contract."""
     preprocess = preprocess_fn or _default_preprocess
     paths = [str(path) for path in sequence.image_paths]
-    try:
-        images = preprocess(paths, mode=mode)
-    except TypeError:
-        images = preprocess(paths)
+    images = preprocess(paths, mode=mode)
     if not isinstance(images, torch.Tensor) or images.ndim != 4 or images.shape[1] != 3:
         raise ValueError(
             f"preprocess_fn must return [F,3,H,W], got "

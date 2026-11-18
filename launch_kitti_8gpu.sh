@@ -3,15 +3,14 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
-ENV_ROOT="${UVGGT_ENV:-/high_perf_store3/l3_data/shaoyao/envs/Uvggt}"
-PYTHON="${PYTHON:-$ENV_ROOT/bin/python}"
-KITTI_ROOT="${KITTI_ROOT:-/high_perf_store3/l3_data/shaoyao/data/kitti_odometry}"
-DATA_ROOT="${DATA_ROOT:-$ROOT/.tmp/data_ttt_w60o30/kitti_odometry}"
-OUTPUT_ROOT="${OUTPUT_ROOT:-$ROOT/.tmp/adavggt_kitti_w60o30_70_70}"
-CHECKPOINT="${CHECKPOINT:-$ROOT/ckpt/model.pt}"
-SKY_CACHE="${SKY_CACHE:-$ROOT/.tmp/sam3_sky_frame_cache_v2}"
-LOOP_ROOT="${LOOP_ROOT:-$ROOT/.tmp/vggtlong_loops_allseq}"
-LOOP_PRED_ROOT="${LOOP_PRED_ROOT:-$ROOT/.tmp/vggtlong_direct_loop_w60o30}"
+PYTHON="${PYTHON:-python3}"
+KITTI_ROOT="${KITTI_ROOT:?Set KITTI_ROOT to the KITTI Odometry directory}"
+DATA_ROOT="${DATA_ROOT:-$HERE/cache/kitti_windows}"
+OUTPUT_ROOT="${OUTPUT_ROOT:-$HERE/outputs/kitti}"
+CHECKPOINT="${CHECKPOINT:-$HERE/ckpt/model.pt}"
+SKY_CACHE="${SKY_CACHE:-$HERE/cache/sky}"
+LOOP_ROOT="${LOOP_ROOT:-$HERE/cache/loops}"
+LOOP_PRED_ROOT="${LOOP_PRED_ROOT:-$HERE/cache/loop_predictions}"
 LOCAL_GPUS="${LOCAL_GPUS:-0,1,2,3,4,5,6,7}"
 DEVICE="${DEVICE:-cuda}"
 STEPS="${STEPS:-70}"
@@ -19,14 +18,13 @@ ADAPT_RANK="${ADAPT_RANK:-8}"
 RESUME="${RESUME:-1}"
 NUMBA_CACHE_ROOT="${NUMBA_CACHE_ROOT:-$OUTPUT_ROOT/numba_cache}"
 
-export PATH="$ENV_ROOT/bin:$PATH"
 export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
-export PYTHONUNBUFFERED=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+export PYTHONUNBUFFERED=1
 export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_MODULE_LOADING=LAZY
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 export NUMBA_CACHE_DIR="$NUMBA_CACHE_ROOT"
 
-[[ -x "$PYTHON" ]] || { echo "missing Python: $PYTHON" >&2; exit 2; }
+command -v "$PYTHON" >/dev/null || { echo "missing Python: $PYTHON" >&2; exit 2; }
 [[ -f "$CHECKPOINT" ]] || { echo "missing checkpoint: $CHECKPOINT" >&2; exit 2; }
 [[ -d "$DATA_ROOT" ]] || { echo "missing w60/o30 manifests: $DATA_ROOT" >&2; exit 2; }
 [[ -d "$SKY_CACHE" ]] || { echo "missing SAM3 sky cache: $SKY_CACHE" >&2; exit 2; }

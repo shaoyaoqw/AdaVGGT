@@ -1,3 +1,7 @@
+import logging
+
+logger = logging.getLogger(__name__)
+
 import numpy as np
 import torch
 import pypose as pp
@@ -8,8 +12,8 @@ cpp_version = False
 try:
     import sim3solve
     cpp_version = True
-except Exception as e:
-    print(f"Sim3solve of C++ Version failed, Will using Python Version.")
+except ImportError:
+    logger.debug("sim3solve unavailable; using the Python solver")
 
 from fastloop.solve_python import solve_system_py
 
@@ -185,21 +189,21 @@ class Sim3LoopOptimizer:
         if max_iterations is None:
             max_iterations = self.config['Loop']['SIM3_Optimizer']['max_iterations']
         if lambda_init is None:
-            lambda_init = eval(self.config['Loop']['SIM3_Optimizer']['lambda_init'])
+            lambda_init = float(self.config['Loop']['SIM3_Optimizer']['lambda_init'])
 
         input_poses = self.sequential_to_absolute_poses(sequential_transforms)
         
         dSloop, ii_loop, jj_loop = self.build_loop_constraints(loop_constraints)
         
         if len(loop_constraints) == 0:
-            print("Warning: No loop constraints provided, returning original transforms")
+            logger.debug("No loop constraints")
             return sequential_transforms
         
         Ginv = pp.Sim3(input_poses).Inv().Log()
         lmbda = lambda_init
         residual_history = []
         
-        print(f"Starting optimization with {len(sequential_transforms)} poses and {len(loop_constraints)} loop constraints")
+        logger.debug("Optimizing %d poses with %d loop constraints", len(sequential_transforms), len(loop_constraints))
         
         # L-M loop
         for itr in range(max_iterations):
@@ -207,7 +211,7 @@ class Sim3LoopOptimizer:
                 Ginv, input_poses, dSloop, ii_loop, jj_loop, jacobian=True)
             
             if resid.numel() == 0:
-                print("No residuals to optimize")
+                logger.debug("No residuals to optimize")
                 break
                 
             current_cost = resid.square().mean().item()
@@ -222,10 +226,10 @@ class Sim3LoopOptimizer:
                     delta_pose = solve_system_py(
                         J_Ginv_i, J_Ginv_j, iii, jjj, resid, 0.0, lmbda, -1)
                 else:
-                    print(f"Solver version has not been chosen! ('python' or 'cpp')")
+                    raise ValueError(f"Unknown solver: {self.solve_system_version}")
                 end_time = time.time()
             except Exception as e:
-                print(f"Solver failed at iteration {itr}: {e}")
+                raise RuntimeError(f"Loop solver failed at iteration {itr}") from e
                 break
             
             Ginv_tmp = Ginv + delta_pose
@@ -237,25 +241,25 @@ class Sim3LoopOptimizer:
             if new_cost < current_cost:
                 Ginv = Ginv_tmp
                 lmbda /= 2
-                print(f"Iteration {itr}: cost {current_cost:.14f} -> {new_cost:.14f} (accepted)", end=' | ')
+                logger.debug("Iteration %d: cost %.8g -> %.8g (accepted)", itr, current_cost, new_cost)
             else:
                 lmbda *= 2
-                print(f"Iteration {itr}: cost {current_cost:.14f} -> {new_cost:.14f} (rej)     ", end=' | ') # more readible to accepted
+                logger.debug("Iteration %d: cost %.8g -> %.8g (rejected)", itr, current_cost, new_cost)
             
-            print(f'Time of solver ({self.solve_system_version}): {(end_time - begin_time)*1000:.4f} ms')
+            logger.debug("Solver time: %.2f ms", (end_time - begin_time) * 1000)
 
             if (current_cost < 1e-5) and (itr >= 4):
                 if len(residual_history) >= 5:
                     improvement_ratio = residual_history[-5] / residual_history[-1]
                     if improvement_ratio < 1.5:
-                        print(f"Converged at iteration {itr}")
+                        logger.debug("Converged at iteration %d", itr)
                         break
         
         optimized_absolute_poses = pp.Exp(Ginv).Inv()
         
         optimized_sequential = self.absolute_to_sequential_transforms(optimized_absolute_poses)
         
-        print(f"Optimization completed. Final cost: {residual_history[-1] if residual_history else 'N/A'}")
+        logger.debug("Final cost: %s", residual_history[-1] if residual_history else None)
         
         return optimized_sequential
 

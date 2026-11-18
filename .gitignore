@@ -20,3 +20,11 @@ dist/
 .DS_Store
 .idea/
 .vscode/
+
+ckpt/
+cache/
+outputs/
+.tmp/
+
+audit/
+vggt/examples/

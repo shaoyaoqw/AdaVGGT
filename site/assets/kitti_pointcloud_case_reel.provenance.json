@@ -1,7 +1,7 @@
 {
   "schema": "adavggt_pointcloud_case_reel_v1",
-  "source_gallery": "/high_perf_store3/l3_data/shaoyao/models/vggt/.tmp/kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded",
-  "paper_pdf": "/high_perf_store3/l3_data/shaoyao/models/vggt/.paper/pdfs/pointcloud.pdf",
+  "source_gallery": "kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded",
+  "paper_pdf": "assets/pointcloud.pdf",
   "paper_visible_cases": [
     "027",
     "003",
@@ -19,7 +19,7 @@
   "cases": [
     {
       "case": "027",
-      "image_path": "/high_perf_store3/l3_data/shaoyao/models/vggt/.tmp/kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded/case_027.png",
+      "image_path": "kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded/case_027.png",
       "source_key": "06:22:675",
       "sequence": "06",
       "chunk": "22",
@@ -29,7 +29,7 @@
     },
     {
       "case": "003",
-      "image_path": "/high_perf_store3/l3_data/shaoyao/models/vggt/.tmp/kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded/case_003.png",
+      "image_path": "kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded/case_003.png",
       "source_key": "03:21:645",
       "sequence": "03",
       "chunk": "21",
@@ -39,7 +39,7 @@
     },
     {
       "case": "040",
-      "image_path": "/high_perf_store3/l3_data/shaoyao/models/vggt/.tmp/kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded/case_040.png",
+      "image_path": "kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded/case_040.png",
       "source_key": "02:151:4545",
       "sequence": "02",
       "chunk": "151",
@@ -49,7 +49,7 @@
     },
     {
       "case": "006",
-      "image_path": "/high_perf_store3/l3_data/shaoyao/models/vggt/.tmp/kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded/case_006.png",
+      "image_path": "kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded/case_006.png",
       "source_key": "09:25:765",
       "sequence": "09",
       "chunk": "25",
@@ -59,7 +59,7 @@
     },
     {
       "case": "038",
-      "image_path": "/high_perf_store3/l3_data/shaoyao/models/vggt/.tmp/kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded/case_038.png",
+      "image_path": "kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded/case_038.png",
       "source_key": "02:55:1665",
       "sequence": "02",
       "chunk": "55",
@@ -69,7 +69,7 @@
     },
     {
       "case": "030",
-      "image_path": "/high_perf_store3/l3_data/shaoyao/models/vggt/.tmp/kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded/case_030.png",
+      "image_path": "kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded/case_030.png",
       "source_key": "01:33:1005",
       "sequence": "01",
       "chunk": "33",
@@ -79,7 +79,7 @@
     }
   ],
   "outputs": {
-    "webm": "/high_perf_store3/l3_data/shaoyao/models/vggt/AdaVGGT/site/assets/kitti_pointcloud_case_reel.webm",
-    "mp4": "/high_perf_store3/l3_data/shaoyao/models/vggt/AdaVGGT/site/assets/kitti_pointcloud_case_reel.mp4"
+    "webm": "assets/kitti_pointcloud_case_reel.webm",
+    "mp4": "assets/kitti_pointcloud_case_reel.mp4"
   }
 }

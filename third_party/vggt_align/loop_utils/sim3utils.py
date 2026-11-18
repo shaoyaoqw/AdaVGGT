@@ -1,3 +1,7 @@
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 import os
 import numpy as np
@@ -90,7 +94,7 @@ def align_point_maps(point_map1, conf1, point_map2, conf2, conf_threshold):
     all_pts1 = np.concatenate(aligned_points1, axis=0)
     all_pts2 = np.concatenate(aligned_points2, axis=0)
 
-    print(f"The number of corresponding points matched: {all_pts1.shape[0]}")
+    logger.debug("Matched points: %d", all_pts1.shape[0])
     s, R, t = estimate_sim3(all_pts2, all_pts1)
 
     mean_error = compute_alignment_error(
@@ -99,7 +103,7 @@ def align_point_maps(point_map1, conf1, point_map2, conf2, conf_threshold):
         conf_threshold, 
         s, R, t
     )
-    print(f'Mean error: {mean_error}')
+    logger.debug("Mean alignment error: %s", mean_error)
 
     return s, R, t
 
@@ -156,7 +160,7 @@ def compute_alignment_error(point_map1, conf1, point_map2, conf2, conf_threshold
         source_points.append(s_pts)
     
     if len(target_points) == 0:
-        print("Warning: No matching point pairs found for error calculation")
+        logger.warning("No matching point pairs found for error calculation")
         return np.nan
     
     all_target = np.concatenate(target_points, axis=0)
@@ -167,13 +171,9 @@ def compute_alignment_error(point_map1, conf1, point_map2, conf2, conf_threshold
     errors = np.linalg.norm(transformed - all_target, axis=1)
     
     mean_error = np.mean(errors)
-    std_error = np.std(errors)
-    median_error = np.median(errors)
-    max_error = np.max(errors)
-    
-    print(f"Alignment error statistics [using {len(errors)} points]: "
-          f"mean={mean_error:.4f}, std={std_error:.4f}, "
-          f"median={median_error:.4f}, max={max_error:.4f}")
+    if logger.isEnabledFor(logging.DEBUG):
+        logger.debug("Alignment errors (%d points): mean=%.4f, std=%.4f, median=%.4f, max=%.4f",
+                     len(errors), mean_error, np.std(errors), np.median(errors), np.max(errors))
     
     return mean_error
 
@@ -678,7 +678,7 @@ def robust_weighted_estimate_sim3(src, tgt, init_weights, delta=0.1, max_iters=2
 
         transformed = s * (src @ R.T) + t
         residuals = np.linalg.norm(tgt - transformed, axis=1)  # (N,)
-        print(f'Residuals: {np.mean(residuals)}')
+        logger.debug("Mean residual: %s", np.mean(residuals))
         
         abs_res = np.abs(residuals)
         huber_weights = np.ones_like(residuals)
@@ -839,7 +839,7 @@ def robust_weighted_estimate_sim3_numba(src, tgt, init_weights, delta=0.1, max_i
         transformed = apply_transformation_numba(src, s, R, t)
         residuals = compute_residuals_numba(tgt, transformed)
 
-        print(f'Residuals: {np.mean(residuals)}')
+        logger.debug("Mean residual: %s", np.mean(residuals))
 
         huber_weights = compute_huber_weights_numba(residuals, delta)
         combined_weights = init_weights * huber_weights
@@ -954,7 +954,7 @@ def weighted_align_point_maps(point_map1, conf1, point_map2, conf2, mask, conf_t
     all_pts2 = np.concatenate(aligned_points2, axis=0)
     all_weights = np.concatenate(confidence_weights, axis=0)
 
-    print(f"The number of corresponding points matched: {all_pts1.shape[0]}")
+    logger.debug("Matched points: %d", all_pts1.shape[0])
     
     if config['Model']['align_method'] == 'numba':
         s, R, t = robust_weighted_estimate_sim3_numba(all_pts2, 
@@ -981,6 +981,6 @@ def weighted_align_point_maps(point_map1, conf1, point_map2, conf2, mask, conf_t
         conf_threshold, 
         s, R, t
     )
-    print(f'Mean error: {mean_error}')
+    logger.debug("Mean alignment error: %s", mean_error)
 
     return s, R, t

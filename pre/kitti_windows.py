@@ -23,7 +23,7 @@ def _normalise_sequences(values: Sequence[str]) -> tuple[str, ...]:
 
 def window_ranges(frame_count: int, window: int = 60,
                   overlap: int = 30) -> tuple[tuple[int, int], ...]:
-    """Return the historical consecutive-window ranges, including a short tail."""
+    """Return consecutive-window ranges, including a short tail."""
     frame_count = int(frame_count)
     window = int(window)
     overlap = int(overlap)
@@ -50,7 +50,7 @@ def build_sequence(
     window: int = 60,
     overlap: int = 30,
 ) -> dict:
-    """Write one sequence using the exact historical frames/metadata schema."""
+    """Write one sequence using the frames/metadata schema."""
     sequence = _normalise_sequences((sequence,))[0]
     kitti_root = Path(kitti_root).expanduser().resolve()
     output_root = Path(output_root).expanduser().resolve()
@@ -80,7 +80,6 @@ def build_sequence(
         scene_dir.mkdir(parents=True, exist_ok=True)
         (scene_dir / "frames.txt").write_text(
             "".join(f"{image_paths[index]}\n" for index in selected))
-        zeros = [0.0] * len(selected)
         metadata = {
             "dataset": "kitti_odometry",
             "scene": sequence,
@@ -88,14 +87,7 @@ def build_sequence(
             "chunk_index": chunk_index,
             "num_selected": len(selected),
             "selected_indices": selected,
-            "mean_sharpness": 0.0,
-            "min_sharpness": 0.0,
-            "interval_motions": zeros,
-            "mean_interval_motion": 0.0,
-            "motion_step_used": 0.0,
             "chunk_overlap": overlap,
-            "motion_mode": "none",
-            "frame_sharpness": zeros,
         }
         (scene_dir / "metadata.json").write_text(
             json.dumps(metadata, indent=2) + "\n")

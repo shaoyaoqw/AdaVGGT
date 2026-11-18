@@ -1,6 +1,6 @@
 """Reproducible KITTI loop caches backed by the external VGGT-Long tree.
 
-This module owns only cache orchestration and the historical file contract.
+Cache generation and validation for loop retrieval and geometry predictions.
 Loop retrieval, VGGT inference, and pose decoding are imported from
 ``AdaVGGT/third_party/vggt_long`` at runtime.
 """
@@ -11,15 +11,16 @@ import contextlib
 import hashlib
 import json
 import os
-import pickletools
+import pickle
 import re
+import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Sequence
 
 import numpy as np
-from numpy.lib import format as np_format
 import torch
+from ..logging_utils import configure_logging
 
 
 SEQUENCES = tuple(f"{index:02d}" for index in range(11))
@@ -101,12 +102,11 @@ def _artifact(path: Path | None) -> dict | None:
 
 def _source_revision(root: Path) -> str | None:
     try:
-        import subprocess
         return subprocess.check_output(
             ["git", "-C", str(root), "rev-parse", "HEAD"],
             text=True, stderr=subprocess.DEVNULL,
         ).strip()
-    except Exception:
+    except (OSError, subprocess.CalledProcessError):
         return None
 
 
@@ -389,7 +389,7 @@ def generate_predictions(
     smoke: int = 0,
     force: bool = False,
 ) -> dict:
-    """Generate the historical loop_*.npy payloads with upstream VGGT-Long."""
+    """Generate loop-window predictions with VGGT-Long."""
     root = _setup_imports()
     from base_models.base_model import VGGTAdapter
 
@@ -460,114 +460,47 @@ def generate_predictions(
     return payload
 
 
-def _inspect_cache_payload(path: Path) -> tuple[set[str], dict[str, list[tuple[int, ...]]], list[int]]:
-    """Statically inspect an object-array pickle without executing it."""
-    with path.open("rb") as handle:
-        version = np_format.read_magic(handle)
-        if version == (1, 0):
-            _, _, dtype = np_format.read_array_header_1_0(handle)
-        elif version == (2, 0):
-            _, _, dtype = np_format.read_array_header_2_0(handle)
-        elif version == (3, 0):
-            _, _, dtype = np_format._read_array_header(handle, version)
-        else:
-            raise ValueError(f"unsupported NPY version {version}")
-        if not dtype.hasobject:
-            raise ValueError("loop cache must be a numpy object payload")
-        data = handle.read()
-
-    keys: set[str] = set()
-    shapes: dict[str, list[tuple[int, ...]]] = {}
-    frame_numbers: list[int] = []
-    current_key: str | None = None
-    segments: list[list[int]] = []
-    integer_ops = {
-        "BININT", "BININT1", "BININT2", "BININT3", "LONG1", "LONG4",
-    }
-    tuple_ops = {"TUPLE", "TUPLE1", "TUPLE2", "TUPLE3"}
-    for opcode, argument, _ in pickletools.genops(data):
-        name = opcode.name
-        if name in {"SHORT_BINUNICODE", "BINUNICODE", "UNICODE"}:
-            if argument in {
-                "world_points", "world_points_conf", "mask", "depth",
-                "depth_conf", "intrinsic", "extrinsic", "frame_ranges",
-            }:
-                current_key = str(argument)
-                keys.add(current_key)
-                segments = []
-            continue
-        if current_key is None:
-            continue
-        if name == "MARK":
-            segments.append([])
-            continue
-        if name in integer_ops and isinstance(argument, int):
-            if segments:
-                segments[-1].append(int(argument))
-            if current_key == "frame_ranges":
-                frame_numbers.append(int(argument))
-            continue
-        if name in tuple_ops and segments:
-            values = tuple(segments.pop())
-            if values and all(isinstance(value, int) for value in values):
-                shapes.setdefault(current_key, []).append(values)
-    return keys, shapes, frame_numbers
-
-
 def _validate_loop_prediction(
     path: Path,
     ranges: tuple[tuple[int, int], tuple[int, int]],
 ) -> str | None:
-    """Validate one generated loop payload through static pickle inspection."""
+    """Check cache frame ranges and array shapes."""
     try:
-        keys, shapes, frame_numbers = _inspect_cache_payload(path)
-    except Exception as error:
-        return f"{path}: cannot inspect payload ({type(error).__name__}: {error})"
-
-    expected_ranges = tuple((int(item[0]), int(item[1])) for item in ranges)
-    expected_frames = sum(end - start for start, end in expected_ranges)
+        payload = np.load(path, allow_pickle=True).item()
+    except (OSError, ValueError, EOFError, pickle.UnpicklingError) as error:
+        return f"{path}: cannot read payload ({error})"
+    if not isinstance(payload, dict):
+        return f"{path}: expected a cache dictionary"
     required = {"world_points", "world_points_conf", "frame_ranges"}
-    missing = sorted(required.difference(keys))
+    missing = sorted(required.difference(payload))
     if missing:
         return f"{path}: missing payload fields {missing}"
-    if frame_numbers[-4:] != [value for item in expected_ranges for value in item]:
-        return f"{path}: frame_ranges do not match expected {expected_ranges}"
-
-    expected_shapes = {
-        "world_points": ((expected_frames, -1, -1, 3),),
-        # Historical VGGT-Long writers emitted a leading batch dimension for
-        # confidence/depth fields; accept both layouts and let consumers
-        # normalize it at the API boundary.
-        "world_points_conf": ((expected_frames, -1, -1), (1, expected_frames, -1, -1)),
-        "mask": ((expected_frames, -1, -1), (1, expected_frames, -1, -1)),
-        "depth": ((expected_frames, -1, -1), (1, expected_frames, -1, -1)),
-        "depth_conf": ((expected_frames, -1, -1), (1, expected_frames, -1, -1)),
-        "intrinsic": ((expected_frames, 3, 3), (1, expected_frames, 3, 3)),
-        "extrinsic": ((expected_frames, 4, 4), (1, expected_frames, 4, 4)),
+    expected_ranges = np.asarray(ranges, dtype=np.int64)
+    if not np.array_equal(payload["frame_ranges"], expected_ranges):
+        return f"{path}: frame_ranges do not match expected {ranges}"
+    frames = sum(stop - start for start, stop in ranges)
+    points = np.asarray(payload["world_points"])
+    if points.ndim != 4 or points.shape[0] != frames or points.shape[-1] != 3:
+        return f"{path}: invalid world_points shape {points.shape}"
+    height, width = points.shape[1:3]
+    shapes = {
+        "world_points_conf": (frames, height, width),
+        "mask": (frames, height, width),
+        "depth": (frames, height, width),
+        "depth_conf": (frames, height, width),
+        "intrinsic": (frames, 3, 3),
+        "extrinsic": (frames, 4, 4),
     }
-    for key, expected_options in expected_shapes.items():
-        if key not in keys:
-            continue
-        candidates = shapes.get(key, [])
-        valid = any(
-            len(candidate) == len(expected)
-            and all(wildcard == -1 or value == wildcard
-                    for value, wildcard in zip(candidate, expected))
-            for candidate in candidates
-            for expected in expected_options
-        )
-        if not valid:
-            return (
-                f"{path}: {key} has no expected shape {expected_options}; "
-                f"candidates={candidates[:4]}"
-            )
+    for key, shape in shapes.items():
+        if key in payload and np.shape(payload[key]) not in (shape, (1, *shape)):
+            return f"{path}: invalid {key} shape {np.shape(payload[key])}, expected {shape}"
     return None
 
 
 def _read_optional_provenance(path: Path) -> tuple[dict | None, list[str], list[str]]:
-    """Read provenance without making legacy cache absence fatal."""
+    """Read optional cache metadata."""
     if not path.is_file():
-        return None, [f"missing provenance: {path}"], []
+        return None, [], []
     try:
         value = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError) as error:
@@ -683,6 +616,7 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument("--smoke", type=int, default=0)
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--verbose", action="store_true")
     return parser.parse_args(argv)
 
 
@@ -695,6 +629,7 @@ def _sequences(args: argparse.Namespace) -> tuple[str, ...]:
 
 def main(argv=None) -> int:
     args = parse_args(argv)
+    configure_logging(args.verbose)
     sequences = _sequences(args)
     if args.mode == "detect":
         result = detect_loops(

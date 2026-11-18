@@ -24,16 +24,6 @@ import numpy as np
 
 SITE_ROOT = Path(__file__).resolve().parent
 REPO_ROOT = SITE_ROOT.parent
-# The web app is kept in the AdaVGGT subdirectory, while the experiment
-# caches and paper source are rooted one level above it in vggt/.
-MODEL_ROOT = REPO_ROOT.parent
-TMP_ROOT = MODEL_ROOT / ".tmp"
-RUNS = TMP_ROOT / (
-    "kitti_w60o30_carry_budget_sweep_10to100_sc_dynamic_automask_from_zero"
-    "/70_70/runs"
-)
-GT_ROOT = Path("/high_perf_store3/l3_data/shaoyao/data/kitti_odometry/dataset/poses")
-
 # The six hand-selected cases are the four scenes visible in pointcloud.pdf
 # plus the two screened cases that were cropped from the final PDF.
 CASES = {
@@ -56,17 +46,25 @@ LIME = (103, 246, 198)
 
 
 def load_geometry_helpers():
-    """Import the repository's canonical GT/Sim3 implementation."""
-    path = str(TMP_ROOT)
-    if path not in sys.path:
-        sys.path.insert(0, path)
-    from scan_kitti_overlap_geometry import apply_sim3, fit_pose_sim3, load_gt
+    """Use the same camera-centre Sim(3) alignment as trajectory evaluation."""
+    sys.path.insert(0, str(REPO_ROOT.parent))
+    from AdaVGGT.post.evaluate import load_poses, umeyama
 
-    return apply_sim3, fit_pose_sim3, load_gt
+    def apply_sim3(points, transform):
+        scale, rotation, translation = transform
+        return scale * np.asarray(points) @ rotation.T + translation
+
+    def fit_pose_sim3(predicted, reference):
+        transform = umeyama(predicted[:, :3, 3], reference[:, :3, 3])
+        aligned = apply_sim3(predicted[:, :3, 3], transform)
+        rmse = np.sqrt(np.square(aligned - reference[:, :3, 3]).sum(axis=1).mean())
+        return transform, float(rmse)
+
+    return apply_sim3, fit_pose_sim3, load_poses
 
 
-def load_prediction(sequence: str, chunk: int, mode: str) -> dict:
-    path = RUNS / f"seq{sequence}" / f"chunk_{chunk:04d}" / f"postloop_{mode}.npy"
+def load_prediction(experiment_root: Path, sequence: str, chunk: int, mode: str) -> dict:
+    path = experiment_root / f"seq{sequence}" / "runs" / f"chunk_{chunk:04d}" / f"postloop_{mode}.npy"
     if not path.is_file():
         raise FileNotFoundError(path)
     full = np.load(path, allow_pickle=True).item()
@@ -284,6 +282,8 @@ def compose_frame(case: dict, target_index: int, bounds: tuple[float, ...],
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--experiment-root", type=Path, required=True)
+    parser.add_argument("--kitti-root", type=Path, required=True)
     parser.add_argument("--case", choices=sorted(CASES), required=True)
     parser.add_argument("--output", type=Path, required=True,
                         help="output basename, without .webm/.mp4")
@@ -303,10 +303,10 @@ def parse_args() -> argparse.Namespace:
 def prepare_case(spec: dict, case_id: str, args: argparse.Namespace) -> dict:
     apply_sim3, fit_pose_sim3, load_gt = load_geometry_helpers()
     sequence, chunk, center = spec["sequence"], spec["chunk"], spec["center_frame"]
-    gt = load_gt(GT_ROOT / f"{sequence}.txt")
+    gt = load_gt(args.kitti_root / "dataset/poses" / f"{sequence}.txt")
     if args.target_half_span < 0:
         raise ValueError("target-half-span must be non-negative")
-    data = {mode: load_prediction(sequence, chunk, mode) for mode in ("raw", "ttt")}
+    data = {mode: load_prediction(args.experiment_root, sequence, chunk, mode) for mode in ("raw", "ttt")}
     if not np.array_equal(data["raw"]["frame_ids"], data["ttt"]["frame_ids"]):
         raise ValueError(f"case {case_id}: Raw/TTA frame IDs differ")
     if not np.allclose(data["raw"]["images"], data["ttt"]["images"], atol=1e-6, rtol=0):
@@ -440,7 +440,7 @@ def prepare_case(spec: dict, case_id: str, args: argparse.Namespace) -> dict:
         "bounds": bounds,
         "pose_fit_rmse_m": {mode: float(pose_rmse[mode]) for mode in ("raw", "ttt")},
         "sim3_scale": {mode: float(transforms[mode][0]) for mode in ("raw", "ttt")},
-        "source_root": str(RUNS),
+        "source_root": str(args.experiment_root.resolve()),
     }
 
 def write_manifest(case: dict, args: argparse.Namespace, output: Path) -> None:
@@ -502,7 +502,7 @@ def write_manifest(case: dict, args: argparse.Namespace, output: Path) -> None:
             "mp4": str(output.with_suffix(".mp4")),
         },
         "source_root": case["source_root"],
-        "paper_pdf": str(MODEL_ROOT / ".paper/pdfs/pointcloud.pdf"),
+        "paper_pdf": "assets/pointcloud.pdf",
         "targets": target_audit,
     }
     output.with_suffix(".provenance.json").write_text(

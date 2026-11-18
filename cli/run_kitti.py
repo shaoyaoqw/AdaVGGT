@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 from pathlib import Path
 
 from ..inputs.kitti import discover_windows
@@ -13,6 +14,9 @@ from ..post.stitch import prepare_mode, stitch
 from ..post import upstream as align_upstream
 from ..pre.loop_cache import validate_loop_cache
 from ..pre.sam3_cache import validate_kitti_cache
+from ..logging_utils import configure_logging
+
+logger = logging.getLogger(__name__)
 
 
 LOOP_SEQUENCES = {"00", "02", "05", "06", "07", "09"}
@@ -76,6 +80,9 @@ def parse_args(argv=None) -> argparse.Namespace:
         "--resume", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--steps", type=int, default=70)
     parser.add_argument("--rank", type=int, default=8)
+    parser.add_argument("--verbose", action="store_true", help="show backend debug logs")
+    parser.add_argument("--diagnostics", action="store_true",
+                        help="save per-update losses and alignment details")
     parser.add_argument(
         "--preflight-only", action="store_true",
         help="validate all input/cache files for one sequence and exit")
@@ -107,9 +114,8 @@ def _run_sequence(args: argparse.Namespace) -> int:
     if sequence not in {f"{index:02d}" for index in range(11)}:
         raise ValueError(
             f"KITTI odometry sequence must be 00..10, got {sequence}")
-    if args.steps != 70 or args.rank != 8:
-        raise ValueError(
-            "the published KITTI result requires --steps 70 --rank 8")
+    if args.steps < 0 or args.rank < 1:
+        raise ValueError("steps must be non-negative and rank must be positive")
     for path, description in (
         (args.checkpoint, "checkpoint"),
         (args.data_root, "chunk manifests"),
@@ -136,8 +142,8 @@ def _run_sequence(args: argparse.Namespace) -> int:
         print(json.dumps({
             "sequence": sequence,
             "windows": len(sources),
-            "sky": sky_report,
-            "loops": loop_report,
+            "sky_masks": sky_report["valid"],
+            "loop_predictions": sum(row["present"] for row in loop_report["rows"]) if loop_report else 0,
             "vggt_align_backend": str(align_backend["root"]),
         }, indent=2))
         return 0
@@ -148,22 +154,20 @@ def _run_sequence(args: argparse.Namespace) -> int:
     native = sequence_root / "vggt_align"
     final_summary = sequence_root / "summary.json"
     if args.resume and _complete(final_summary):
-        print(f"[resume-sequence] seq{sequence}: {final_summary}", flush=True)
+        logger.info("seq%s already complete: %s", sequence, final_summary)
         return 0
 
-    print(
-        f"[adapt] seq{sequence}: {len(sources)} chunks, 70 updates/chunk",
-        flush=True,
-    )
+    logger.info("seq%s: %d windows, %d updates/window", sequence, len(sources), args.steps)
     run_windows(
         sources,
         args.checkpoint,
         runs,
         sequence_name=sequence,
         device=args.device,
-        steps=70,
-        rank=8,
+        steps=args.steps,
+        rank=args.rank,
         resume=args.resume,
+        save_trace=args.diagnostics,
     )
 
     loop_kwargs = {}
@@ -177,13 +181,14 @@ def _run_sequence(args: argparse.Namespace) -> int:
         mode_cache = cache / mode
         mode_output = native / mode
         prepare_mode(runs, mode_cache, mode)
-        print(f"[stitch] seq{sequence} mode={mode}", flush=True)
+        logger.info("Stitching seq%s (%s)", sequence, mode)
         summaries[mode] = stitch(
             mode_cache,
             mode_output,
             sequence,
             gt,
             overlap=30,
+            diagnostics=args.diagnostics,
             **loop_kwargs,
         )
 
@@ -194,8 +199,8 @@ def _run_sequence(args: argparse.Namespace) -> int:
         "complete": True,
         "sequence": sequence,
         "chunks": len(sources),
-        "steps": 70,
-        "rank": 8,
+        "steps": args.steps,
+        "rank": args.rank,
         "raw_pre_loop_ate_m": raw["pre_loop_metrics"]["ate_rmse_m"],
         "raw_post_loop_ate_m": raw["post_loop_metrics"]["ate_rmse_m"],
         "ttt_pre_loop_ate_m": ttt["pre_loop_metrics"]["ate_rmse_m"],
@@ -206,18 +211,19 @@ def _run_sequence(args: argparse.Namespace) -> int:
         ),
         "loop_constraints": ttt["loop_constraints"],
         "estimator": "vggt_align",
-        "vggt_align_backend": str((Path(__file__).resolve().parents[1] / "third_party" / "vggt_align").resolve()),
     }
     sequence_root.mkdir(parents=True, exist_ok=True)
     temporary = final_summary.with_suffix(".json.tmp")
     temporary.write_text(json.dumps(payload, indent=2) + "\n")
     temporary.replace(final_summary)
-    print(json.dumps(payload, sort_keys=True), flush=True)
+    print(json.dumps({key: payload[key] for key in
+        ("sequence", "raw_post_loop_ate_m", "ttt_post_loop_ate_m")}, indent=2))
     return 0
 
 
 def main(argv=None) -> int:
     args = parse_args(argv)
+    configure_logging(args.verbose)
     if args.aggregate:
         return _aggregate(args.output_root)
     return _run_sequence(args)

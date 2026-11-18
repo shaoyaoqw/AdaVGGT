@@ -137,7 +137,7 @@ def clone_state(state: AdamState) -> AdamState:
 
 
 def _serialized_sections(layout: Mapping[str, dict]) -> Dict[str, dict]:
-    """Convert one runtime layout to the historical portable representation."""
+    """Convert one runtime layout to the portable checkpoint representation."""
     result: Dict[str, dict] = {}
     for name, section in layout.items():
         result[name] = {
@@ -163,7 +163,7 @@ def serialize(depth: AdamState, pose: AdamState, depth_layout: Mapping[str, dict
               pose_layout: Mapping[str, dict], rank: int, seed: int, *,
               frames: int = 1, pose_channels: int = 2048,
               pose_iterations: int = 4) -> dict:
-    """Write the state contract used by the published geometry_tta run."""
+    """Write the state contract used by sequential adapter and Adam checkpoints."""
     if frames < 1:
         raise ValueError("state layout requires at least one frame")
     serialized_depth = _serialized_sections(depth_layout)
@@ -217,7 +217,7 @@ def serialize(depth: AdamState, pose: AdamState, depth_layout: Mapping[str, dict
 
 def restore(payload: dict, depth_layout: Mapping[str, dict], pose_layout: Mapping[str, dict],
             device: torch.device) -> Tuple[AdamState, AdamState]:
-    """Restore the historical values-plus-functional-Adam carry contract."""
+    """Restore adapter parameters and functional Adam state."""
     if payload.get("state_format") != STATE_FORMAT:
         raise ValueError(
             f"unsupported AdaVGGT state format: {payload.get('state_format')!r}")
@@ -226,7 +226,7 @@ def restore(payload: dict, depth_layout: Mapping[str, dict], pose_layout: Mappin
             "state does not use the direct A/B LoRA parameterization")
     saved_layout = payload.get("layout")
     if not isinstance(saved_layout, Mapping):
-        raise ValueError("state is missing the historical layout mapping")
+        raise ValueError("state is missing the layout mapping")
     for namespace, expected in (("depth", depth_layout), ("pose", pose_layout)):
         if saved_layout.get(namespace) != _serialized_sections(expected):
             raise ValueError(f"{namespace} state layout mismatch")

@@ -18,10 +18,6 @@ import cv2
 import numpy as np
 
 
-DEFAULT_SOURCE = Path(
-    "/high_perf_store3/l3_data/shaoyao/models/vggt/.tmp/"
-    "kitti_geometry_case_gallery_depthhead/closeup_white_oblique_expanded"
-)
 DEFAULT_CASES = ("027", "003", "040", "006", "038", "030")
 PAPER_VISIBLE = ("027", "003", "040", "006")
 
@@ -37,7 +33,7 @@ LIME = (197, 255, 75)
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
+    parser.add_argument("--source", type=Path, required=True, help="case image gallery")
     parser.add_argument("--output", type=Path, required=True,
                         help="Output basename, without .webm/.mp4")
     parser.add_argument("--cases", nargs="+", default=list(DEFAULT_CASES))
@@ -214,7 +210,7 @@ def manifest_for(cases: list[dict], source: Path, output: Path, args: argparse.N
     return {
         "schema": "adavggt_pointcloud_case_reel_v1",
         "source_gallery": str(source),
-        "paper_pdf": "/high_perf_store3/l3_data/shaoyao/models/vggt/.paper/pdfs/pointcloud.pdf",
+        "paper_pdf": "assets/pointcloud.pdf",
         "paper_visible_cases": list(PAPER_VISIBLE),
         "selection_note": "Six case IDs are visible in the embedded Visio JPEG; the page crop shows four of them.",
         "render": {

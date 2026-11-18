@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 
+import pytest
 import torch
 from torch import nn
 
@@ -141,7 +142,7 @@ def test_resume_restores_state_without_loading_window(tmp_path, monkeypatch) -> 
 
     assert not loaded
     assert result["chunks"] == 1
-    assert result["rows"][0]["complete"] is True
+    assert json.loads((output_root / "chunk_0000/summary.json").read_text())["complete"]
 
 
 def test_runner_loads_on_demand_and_carries_state(tmp_path, monkeypatch) -> None:
@@ -155,7 +156,7 @@ def test_runner_loads_on_demand_and_carries_state(tmp_path, monkeypatch) -> None
             pass
 
         def adapt(self, window, depth_state, pose_state, steps,
-                  depth_lr, pose_lr, output):
+                  depth_lr, pose_lr, output, *, save_trace=False):
             incoming.append((window.index, depth_state, pose_state))
             output.mkdir(parents=True, exist_ok=True)
             next_depth = object()
@@ -223,3 +224,56 @@ def test_camera_lora_bridge_matches_host_forward_and_gradient() -> None:
     actual.square().sum().backward()
     assert torch.equal(actual_values.grad, values.grad)
     assert torch.equal(actual_aggregated[0].grad, aggregated[0].grad)
+
+
+def test_default_vggt_source_is_bundled(monkeypatch) -> None:
+    from pathlib import Path
+    from AdaVGGT.online.vggt import source_root
+
+    monkeypatch.delenv("ADAVGGT_VGGT_ROOT", raising=False)
+    assert source_root() == Path(__file__).resolve().parents[1] / "vggt"
+
+
+@pytest.mark.parametrize("detach_feedback", [True, False])
+def test_camera_refinement_preserves_all_delta_gradients(detach_feedback) -> None:
+    from AdaVGGT.online.vggt import load_backend
+
+    load_backend()
+    from vggt.heads.camera_head import CameraHead
+
+    torch.manual_seed(17)
+    head = CameraHead(dim_in=32, trunk_depth=2, num_heads=4).eval()
+    tokens = [torch.randn(1, 6, 7, 32)]
+    deltas = []
+    hook = head.pose_branch.register_forward_hook(
+        lambda module, args, output: deltas.append(output))
+    try:
+        prediction = head(
+            tokens, num_iterations=4,
+            detach_iterative_refinement=detach_feedback)[-1]
+    finally:
+        hook.remove()
+
+    # All four additive updates must contribute to the final pose loss.
+    gradients = torch.autograd.grad(
+        prediction[..., :7].square().mean(), deltas,
+        retain_graph=True, allow_unused=True)
+    assert len(gradients) == 4
+    assert all(gradient is not None and bool(gradient.abs().any())
+               for gradient in gradients)
+
+    # Only the False mode should connect later deltas to earlier predictions.
+    feedback = torch.autograd.grad(
+        deltas[-1][..., :7].square().mean(), deltas[:-1], allow_unused=True)
+    if detach_feedback:
+        assert all(gradient is None for gradient in feedback)
+        assert all(torch.equal(gradient, gradients[-1]) for gradient in gradients)
+    else:
+        assert all(gradient is not None and bool(gradient.abs().any())
+                   for gradient in feedback)
+
+    with torch.no_grad():
+        other = head(
+            tokens, num_iterations=4,
+            detach_iterative_refinement=not detach_feedback)[-1]
+    assert torch.equal(prediction.detach(), other)

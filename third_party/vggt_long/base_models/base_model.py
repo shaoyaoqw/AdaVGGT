@@ -70,7 +70,7 @@ class VGGTAdapter(Base3DModel):
         # Load weights specified in config
         url = self.config['Weights']['VGGT']
         print(f"Loading weights from: {url}")
-        state_dict = torch.load(url, map_location='cuda')
+        state_dict = torch.load(url, map_location='cuda', weights_only=True)
 
         # Strict=False allows missing/unmatched keys without crashing
         self.model.load_state_dict(state_dict, strict=False)
@@ -97,7 +97,7 @@ class VGGTAdapter(Base3DModel):
         if self.config['Model']['reference_frame_mid'] == True:
             torch.cuda.empty_cache()
             with torch.no_grad():
-                with torch.cuda.amp.autocast(dtype=self.dtype):
+                with torch.amp.autocast("cuda", dtype=self.dtype):
 
                     # Reorder so that the middle frame becomes the first
                     mid_idx = len(images) // 2
@@ -154,7 +154,7 @@ class VGGTAdapter(Base3DModel):
             # Standard inference path
             torch.cuda.empty_cache()
             with torch.no_grad():
-                with torch.cuda.amp.autocast(dtype=self.dtype):
+                with torch.amp.autocast("cuda", dtype=self.dtype):
                     predictions = self.model(images)
             torch.cuda.empty_cache()
 
@@ -225,7 +225,7 @@ class Pi3Adapter(Base3DModel):
 
         torch.cuda.empty_cache()
         with torch.no_grad():
-            with torch.cuda.amp.autocast(dtype=self.dtype):
+            with torch.amp.autocast("cuda", dtype=self.dtype):
                 # Pi3 expects input as [1, B, ...]
                 predictions = self.model(images[None])
 

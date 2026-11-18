@@ -203,11 +203,11 @@
     "fps": 24,
     "hold_frames_per_target": 2,
     "encoded_frames": 120,
-    "webm": "/high_perf_store3/l3_data/shaoyao/models/vggt/AdaVGGT/site/assets/pointcloud_seq01_case030_cumulative.webm",
-    "mp4": "/high_perf_store3/l3_data/shaoyao/models/vggt/AdaVGGT/site/assets/pointcloud_seq01_case030_cumulative.mp4"
+    "webm": "assets/pointcloud_seq01_case030_cumulative.webm",
+    "mp4": "assets/pointcloud_seq01_case030_cumulative.mp4"
   },
-  "source_root": "/high_perf_store3/l3_data/shaoyao/models/vggt/.tmp/kitti_w60o30_carry_budget_sweep_10to100_sc_dynamic_automask_from_zero/70_70/runs",
-  "paper_pdf": "/high_perf_store3/l3_data/shaoyao/models/vggt/.paper/pdfs/pointcloud.pdf",
+  "source_root": "kitti_w60o30_carry_budget_sweep_10to100_sc_dynamic_automask_from_zero/70_70/runs",
+  "paper_pdf": "assets/pointcloud.pdf",
   "targets": [
     {
       "frame": 990,

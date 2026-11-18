@@ -96,7 +96,7 @@ class WindowAdapter:
                  seed: int = 0):
         self.device = device
         self.model = create_vggt(enable_point=False, enable_track=False).to(device).eval()
-        checkpoint_data = torch.load(checkpoint, map_location="cpu", weights_only=False)
+        checkpoint_data = torch.load(checkpoint, map_location="cpu", weights_only=True)
         incompatible = self.model.load_state_dict(checkpoint_data, strict=False)
         unexpected = [x for x in incompatible.unexpected_keys
                       if not x.startswith(("point_head.", "track_head."))]
@@ -121,7 +121,7 @@ class WindowAdapter:
         batched = images.unsqueeze(0)
         with torch.no_grad():
             aggregated, patch_start = self.model.aggregator(batched)
-            aggregated = tuple(x.detach() for x in aggregated)
+            aggregated = tuple(x.detach() if x is not None else None for x in aggregated)
             stock_pose = self.model.camera_head(list(aggregated))[-1].detach()
             stock_depth, stock_conf = self.model.depth_head(
                 list(aggregated), batched, patch_start, frames_chunk_size=None)
@@ -130,7 +130,7 @@ class WindowAdapter:
 
     def adapt(self, window: FrameWindow, depth_state: AdamState | None,
               pose_state: AdamState | None, steps: int, depth_lr: float,
-              pose_lr: float, output: Path
+              pose_lr: float, output: Path, *, save_trace: bool = False
               ) -> tuple[AdamState, AdamState, dict]:
         torch.manual_seed(0)
         np.random.seed(0)
@@ -185,11 +185,12 @@ class WindowAdapter:
                 pose_grad = gradients[1] if gradients[1] is not None else torch.zeros_like(pose_state.values)
                 depth_state = adam_step(depth_state, depth_grad.detach(), depth_lr)
                 pose_state = adam_step(pose_state, pose_grad.detach(), pose_lr)
-            trace.append({"step": step + 1, "loss": float(result.loss.detach()),
-                          "valid_pairs": result.valid_pairs,
-                          "coverage": result.coverage,
-                          "depth_optimizer_step": depth_state.step,
-                          "pose_optimizer_step": pose_state.step})
+            if save_trace:
+                trace.append({"step": step + 1, "loss": float(result.loss.detach()),
+                              "valid_pairs": result.valid_pairs,
+                              "coverage": result.coverage,
+                              "depth_optimizer_step": depth_state.step,
+                              "pose_optimizer_step": pose_state.step})
 
         with torch.no_grad():
             final_depth_pred, final_confidence, final_pose_pred = predict(depth_state, pose_state)
@@ -229,8 +230,9 @@ class WindowAdapter:
             "min_valid_pair_fraction": 0.15, "rank": self.rank,
             "lora_seed": self.seed, "adam_carry_semantics": "moments_and_step_carried",
             "state_format": STATE_FORMAT,
-            "trace": trace,
         }
+        if save_trace:
+            summary["trace"] = trace
         output.mkdir(parents=True, exist_ok=True)
         summary_tmp = output / "summary.json.tmp"
         summary_tmp.write_text(json.dumps(summary, indent=2) + "\n")

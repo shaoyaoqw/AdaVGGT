@@ -8,6 +8,7 @@ from pathlib import Path
 
 from ..inputs.generic import build_windows
 from ..online.runner import run_windows
+from ..logging_utils import configure_logging
 
 
 def _complete(path: Path) -> bool:
@@ -33,6 +34,8 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument("--rank", type=int, default=8)
     parser.add_argument("--depth-lr", type=float, default=3.0e-4)
     parser.add_argument("--pose-lr", type=float, default=3.0e-4)
+    parser.add_argument("--verbose", action="store_true")
+    parser.add_argument("--diagnostics", action="store_true", help="save per-update losses")
     parser.add_argument(
         "--resume", action=argparse.BooleanOptionalAction, default=True)
     return parser.parse_args(argv)
@@ -40,6 +43,7 @@ def parse_args(argv=None) -> argparse.Namespace:
 
 def main(argv=None) -> int:
     args = parse_args(argv)
+    configure_logging(args.verbose)
     if args.steps < 0:
         raise ValueError("--steps must be non-negative")
     if args.rank < 1:
@@ -79,6 +83,7 @@ def main(argv=None) -> int:
         resume=args.resume,
         depth_lr=args.depth_lr,
         pose_lr=args.pose_lr,
+        save_trace=args.diagnostics,
     )
     print(json.dumps(result, indent=2))
     return 0

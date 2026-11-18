@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "adavggt"
+version = "0.1.0"
+description = "Online test-time adaptation of VGGT depth and camera heads"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.4", "torchvision>=0.19", "numpy>=1.26,<2", "Pillow",
+    "einops", "huggingface_hub", "safetensors", "scipy", "numba", "pypose",
+    "PyYAML", "omegaconf", "rich", "tqdm", "trimesh",
+]
+
+[project.optional-dependencies]
+preprocess = ["timm>=1.0.17", "ftfy", "regex", "iopath", "pycocotools", "faiss-cpu", "opencv-python<4.12", "pytorch-lightning", "pytorch-metric-learning"]
+dev = ["pytest"]
+visualization = ["opencv-python<4.12", "matplotlib"]
+
+[project.scripts]
+adavggt-kitti = "AdaVGGT.cli.run_kitti:main"
+adavggt-sequence = "AdaVGGT.cli.run_generic:main"
+
+[tool.setuptools]
+packages = ["AdaVGGT", "AdaVGGT.cli", "AdaVGGT.inputs", "AdaVGGT.online", "AdaVGGT.post", "AdaVGGT.pre"]
+
+[tool.setuptools.package-dir]
+AdaVGGT = "."
+
+[tool.setuptools.package-data]
+AdaVGGT = ["vggt/vggt/**/*.py", "vggt/LICENSE.txt", "third_party/**/*.py", "third_party/**/*.yaml", "third_party/**/*.json", "third_party/**/*.gz", "third_party/**/*.txt", "third_party/**/*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".."]

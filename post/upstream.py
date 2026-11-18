@@ -68,13 +68,7 @@ def _import_from_root(name: str, root: Path) -> ModuleType:
     saved_path = list(sys.path)
     sys.path[:] = [root_text] + [entry for entry in sys.path if entry != root_text]
     try:
-        try:
-            module = importlib.import_module(name)
-        except Exception as error:
-            raise ImportError(
-                f"failed to import VGGT-Align module {name!r} from {root}: "
-                f"{type(error).__name__}: {error}"
-            ) from error
+        module = importlib.import_module(name)
     finally:
         sys.path[:] = saved_path
 
@@ -109,19 +103,4 @@ def load_backend() -> dict[str, object]:
     }
 
 
-def __getattr__(name: str):
-    """Expose backend symbols lazily, keeping CLI/help imports lightweight."""
-    if name in {
-        "ScalePriorConfig", "ScalePriorEstimator", "weighted_align_point_maps",
-        "process_loop_list", "compute_sim3_ab", "Sim3LoopOptimizer",
-        "accumulate_sim3_transforms",
-    }:
-        return load_backend()[name]
-    raise AttributeError(name)
-
-
-__all__ = [
-    "ScalePriorConfig", "ScalePriorEstimator", "Sim3LoopOptimizer",
-    "compute_sim3_ab", "load_backend", "process_loop_list",
-    "weighted_align_point_maps", "accumulate_sim3_transforms",
-]
+__all__ = ["load_backend"]

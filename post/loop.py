@@ -1,8 +1,6 @@
 """Loop-closure cache mapping and graph optimization for AdaVGGT."""
 from __future__ import annotations
 
-import contextlib
-import io
 import re
 from pathlib import Path
 
@@ -30,10 +28,9 @@ def _align(target_points, target_conf, source_points, source_conf,
     if target_mask is not None and source_mask is not None:
         mask = target_mask & source_mask
     threshold = float(min(np.median(target_conf), np.median(source_conf)) * 0.1)
-    with contextlib.redirect_stdout(io.StringIO()):
-        return upstream.load_backend()["weighted_align_point_maps"](
-            target_points, target_conf, source_points, source_conf, mask,
-            conf_threshold=threshold, config=config)
+    return upstream.load_backend()["weighted_align_point_maps"](
+        target_points, target_conf, source_points, source_conf, mask,
+        conf_threshold=threshold, config=config)
 
 
 def build_loop_constraints(

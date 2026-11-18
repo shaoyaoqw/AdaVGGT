@@ -15,10 +15,7 @@ from . import upstream
 
 def load_dense(path: Path, frame_ids: np.ndarray | None = None) -> dict[str, Any]:
     """Load and validate one window cache before any alignment math."""
-    try:
-        payload = np.load(path, allow_pickle=True).item()
-    except Exception as error:
-        raise ValueError(f"could not read dense cache {path}: {error}") from error
+    payload = np.load(path, allow_pickle=True).item()
     if not isinstance(payload, dict):
         raise ValueError(f"dense cache must contain a mapping: {path}")
     required = {"world_points", "world_points_conf", "extrinsic"}
@@ -161,7 +158,7 @@ def build_trajectory(records: list[dict], cumulative: list[tuple]) -> tuple[np.n
 
 def stitch(cache_dir: Path, output: Path, sequence: str, gt_path: Path,
            overlap: int = 30, loop_root: Path | None = None,
-           loop_pred_root: Path | None = None) -> dict:
+           loop_pred_root: Path | None = None, *, diagnostics: bool = False) -> dict:
     backend = upstream.load_backend()
     ScalePriorConfig = backend["ScalePriorConfig"]
     ScalePriorEstimator = backend["ScalePriorEstimator"]
@@ -181,7 +178,7 @@ def stitch(cache_dir: Path, output: Path, sequence: str, gt_path: Path,
         prior.estimate_chunk(
             record["chunk"], dense["points"], ransac_confidence, dense["c2w"])
 
-    edges, diagnostics = [], []
+    edges, edge_details = [], []
     previous = load_dense(records[0]["path"], records[0]["frame_ids"])
     for left, right in zip(records, records[1:]):
         current = load_dense(right["path"], right["frame_ids"])
@@ -212,7 +209,7 @@ def stitch(cache_dir: Path, output: Path, sequence: str, gt_path: Path,
             np.asarray(translation), centroid_points)
         edge = (float(s_final), np.asarray(rotation), np.asarray(t_final))
         edges.append(edge)
-        diagnostics.append({"chunk_a": left["chunk"], "chunk_b": right["chunk"],
+        edge_details.append({"chunk_a": left["chunk"], "chunk_b": right["chunk"],
                             "overlap_frames": overlap, "valid_points": int(valid.sum()),
                             "s_irls": float(s_irls), "s_final": float(s_final),
                             "prior_source": info.get("source"), "s_ground": info.get("s_ground")})
@@ -237,8 +234,9 @@ def stitch(cache_dir: Path, output: Path, sequence: str, gt_path: Path,
     np.savetxt(output / "poses_pre_loop.txt", pre_loop.reshape(len(pre_loop), 16), fmt="%.10g")
     np.savetxt(output / "poses_stitched.txt", trajectory.reshape(len(trajectory), 16), fmt="%.10g")
     np.save(output / "chunk_owners.npy", owners)
-    (output / "edges.json").write_text(json.dumps(diagnostics, indent=2) + "\n")
-    (output / "loop_edges.json").write_text(json.dumps(loop_rows, indent=2) + "\n")
+    if diagnostics:
+        (output / "edges.json").write_text(json.dumps(edge_details, indent=2) + "\n")
+        (output / "loop_edges.json").write_text(json.dumps(loop_rows, indent=2) + "\n")
     gt_all = load_poses(gt_path)
     start = int(records[0]["frame_ids"][0])
     gt = gt_all[start:start + len(trajectory)]
@@ -258,8 +256,8 @@ def stitch(cache_dir: Path, output: Path, sequence: str, gt_path: Path,
                        "ransac_seed": 0, "blend_alpha": 1.0},
         "prior_success_chunks": int(sum(
             value is not None for value in prior.chunk_heights.values())),
-        "prior_success_edges": int(sum(x["prior_source"] == "ground" for x in diagnostics)),
-        "prior_fallback_edges": int(sum(x["prior_source"] == "irls_fallback" for x in diagnostics)),
+        "prior_success_edges": int(sum(x["prior_source"] == "ground" for x in edge_details)),
+        "prior_fallback_edges": int(sum(x["prior_source"] == "irls_fallback" for x in edge_details)),
         "loop_pairs_input": int(loop_input),
         "loop_constraints": len(constraints),
         "missing_loop_predictions": missing,

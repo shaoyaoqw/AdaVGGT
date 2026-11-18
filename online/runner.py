@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -10,6 +11,8 @@ import torch
 from ..inputs import WindowSource
 from .lora import restore
 from .window import WindowAdapter
+
+logger = logging.getLogger(__name__)
 
 
 def _complete(path: Path) -> bool:
@@ -27,7 +30,7 @@ def run_windows(sources: Iterable[WindowSource], checkpoint: Path,
                 output_root: Path, *, sequence_name: str,
                 device: str = "cuda", steps: int = 70, rank: int = 8,
                 resume: bool = True, depth_lr: float = 3.0e-4,
-                pose_lr: float = 3.0e-4) -> dict:
+                pose_lr: float = 3.0e-4, save_trace: bool = False) -> dict:
     """Adapt ordered window sources while carrying LoRA and Adam state.
 
     A source stays lightweight until its output is known to need work. This is
@@ -42,7 +45,6 @@ def run_windows(sources: Iterable[WindowSource], checkpoint: Path,
     device_obj = torch.device(device)
     adapter = WindowAdapter(checkpoint, device_obj, rank=rank, seed=0)
     depth_state = pose_state = None
-    rows = []
     used_indices = set()
     for source in sources:
         window_index = int(source.index)
@@ -52,23 +54,22 @@ def run_windows(sources: Iterable[WindowSource], checkpoint: Path,
         output = output_root / f"chunk_{window_index:04d}"
         if resume and _complete(output):
             payload = torch.load(output / "state.pt", map_location=device_obj,
-                                 weights_only=False)
+                                 weights_only=True)
             depth_state, pose_state = restore(
                 payload, adapter.depth_layout, adapter.pose_layout, device_obj)
-            rows.append(json.loads((output / "summary.json").read_text()))
             continue
         output.mkdir(parents=True, exist_ok=True)
         window = source.load(device_obj)
-        depth_state, pose_state, summary = adapter.adapt(
-            window, depth_state, pose_state, steps, depth_lr, pose_lr, output)
-        rows.append(summary)
+        logger.info("%s: window %d/%d", sequence_name, window_index + 1, len(sources))
+        depth_state, pose_state, _ = adapter.adapt(
+            window, depth_state, pose_state, steps, depth_lr, pose_lr, output,
+            save_trace=save_trace)
     result = {
         "schema": "adavgtt_sequence_v1",
         "complete": True,
         "sequence": str(sequence_name),
-        "chunks": len(rows),
+        "chunks": len(sources),
         "steps": steps,
-        "rows": rows,
     }
     summary_tmp = output_root / "sequence_summary.json.tmp"
     summary_tmp.write_text(json.dumps(result, indent=2) + "\n")

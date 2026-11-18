@@ -26,7 +26,7 @@ def test_window_ranges_match_w60_o30_tail_contract() -> None:
     assert window_ranges(91) == ((0, 60), (30, 90), (60, 91))
 
 
-def test_build_manifests_preserves_historical_schema(tmp_path: Path) -> None:
+def test_build_manifests_preserves_frame_order_and_overlap(tmp_path: Path) -> None:
     kitti = tmp_path / "kitti"
     output = tmp_path / "windows"
     _fake_kitti(kitti, "00", 5)
@@ -47,14 +47,7 @@ def test_build_manifests_preserves_historical_schema(tmp_path: Path) -> None:
         "chunk_index": 0,
         "num_selected": 3,
         "selected_indices": [0, 1, 2],
-        "mean_sharpness": 0.0,
-        "min_sharpness": 0.0,
-        "interval_motions": [0.0, 0.0, 0.0],
-        "mean_interval_motion": 0.0,
-        "motion_step_used": 0.0,
         "chunk_overlap": 1,
-        "motion_mode": "none",
-        "frame_sharpness": [0.0, 0.0, 0.0],
     }
     assert second_metadata["selected_indices"] == [2, 3, 4]
     assert (first / "frames.txt").read_text().splitlines() == [

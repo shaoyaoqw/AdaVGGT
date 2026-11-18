@@ -14,7 +14,11 @@
       "source_archive_workspace_path": "sam3_repo_only_bundle.zip",
       "vendored_scope": "sam3 Python package, runtime assets, license, README, and pyproject",
       "vendored_file_count": 196,
-      "vendored_tree_sha256": "b02b8d785371b2bff62c7a536aa10b295e5168f2693e4860fb0e33bc7f3746b0"
+      "vendored_tree_sha256": "3006a2b02d2e2a1c2600dfc0f1f4ca1071e329ea084da9878dd630a112cd121a",
+      "upstream_vendored_tree_sha256": "b02b8d785371b2bff62c7a536aa10b295e5168f2693e4860fb0e33bc7f3746b0",
+      "local_changes": [
+        "Replace pkg_resources vocabulary lookup with pathlib."
+      ]
     },
     "vggt_long": {
       "path": "third_party/vggt_long",
@@ -24,7 +28,11 @@
       "checkout_kind": "vendored_runtime_source",
       "vendored_scope": "LoopModels, base_models, loop_utils, fastloop, configs, license, README, requirements, and setup; weights excluded",
       "vendored_file_count": 276,
-      "vendored_tree_sha256": "da0c59d34d2008e6b988f72ca7c43926bb8a7534079ccbc8d5b44aae5d075a1c"
+      "vendored_tree_sha256": "814f7106bb6c080dd2a1fa066ba8eab8c00205192e73eb4927477c95e56eb8c5",
+      "upstream_vendored_tree_sha256": "da0c59d34d2008e6b988f72ca7c43926bb8a7534079ccbc8d5b44aae5d075a1c",
+      "local_changes": [
+        "Use torch.amp.autocast and explicit weights_only checkpoint loading."
+      ]
     },
     "vggt_align": {
       "path": "third_party/vggt_align",
@@ -37,9 +45,14 @@
       "source_archive_workspace_path": "vggt_align/VGGT-Align-main.zip",
       "vendored_scope": "scale_prior, loop_utils, fastloop, license, README, requirements, and setup",
       "vendored_file_count": 15,
-      "vendored_tree_sha256": "9be3b1a3054e22212e7883689a7705251a7a03fa7a17d3bd6784459a1ad3519a"
+      "vendored_tree_sha256": "d3d39a2f9b1120d1bf529fba09643a8606a8238f9456e8f62ad374f5ff4b8a8e",
+      "upstream_vendored_tree_sha256": "9be3b1a3054e22212e7883689a7705251a7a03fa7a17d3bd6784459a1ad3519a",
+      "local_changes": [
+        "Move iterative alignment/solver diagnostics to debug logging.",
+        "Parse solver damping with float and propagate solver failures."
+      ]
     }
   },
-  "release_action": "The vendored runtime sources are offline-ready. A Git release may instead replace them with pinned submodule gitlinks; confirm the VGGT-Align remote URL before doing so.",
+  "release_action": "Bundled runtime sources include the local changes listed per backend.",
   "vendored_tree_hash": "SHA256 over sorted source files: uint32_be(path_len) + UTF-8 relative path + uint64_be(content_len) + content; excludes __pycache__, pyc/pyo/Numba cache files, and external weights except weights/README.md"
 }

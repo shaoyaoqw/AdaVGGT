@@ -1,10 +1,4 @@
-"""Thin adapter around the external SAM3 image API.
-
-The segmentation implementation lives in ``AdaVGGT/third_party/sam3``.  This
-module only preserves the legacy AdaVGGT cache contract: the old producer sent
-``InferenceMetadata.original_size`` as ``[width, height]`` and resized the
-union mask with nearest-neighbour interpolation.
-"""
+"""SAM3 image inference for sky masks at the model input resolution."""
 from __future__ import annotations
 
 import contextlib

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import logging
 import os
 import re
 from collections import Counter, defaultdict
@@ -16,6 +17,9 @@ from PIL import Image
 
 from ..inputs.generic import GenericSequence, load_sequence, write_derived_manifest
 from .sam3_runtime import source_root as sam3_source_root
+from ..logging_utils import configure_logging
+
+logger = logging.getLogger(__name__)
 
 
 MaskPredictor = Callable[..., object]
@@ -197,11 +201,8 @@ def _predict_batches(
             atomic_save(output_path, mask)
             generated += 1
             sky_pixels += int(mask.sum())
-        print(
-            f"[sam3-cache] {label} generated={generated}/{len(records)} "
-            f"shape={target_hw[0]}x{target_hw[1]}",
-            flush=True,
-        )
+        logger.debug("%s: generated %d/%d masks (%dx%d)",
+                     label, generated, len(records), *target_hw)
     return generated, sky_pixels
 
 
@@ -329,9 +330,9 @@ def _kitti_records(
 
 
 def _read_optional_provenance(path: Path) -> tuple[dict | None, list[str], list[str]]:
-    """Return provenance diagnostics without making legacy caches unusable."""
+    """Read optional cache metadata."""
     if not path.is_file():
-        return None, [f"missing provenance: {path}"], []
+        return None, [], []
     try:
         value = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError) as error:
@@ -485,11 +486,13 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument("--replace-sky", action="store_true")
     parser.add_argument("--coverage-only", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--verbose", action="store_true")
     return parser.parse_args(argv)
 
 
 def main(argv=None) -> int:
     args = parse_args(argv)
+    configure_logging(args.verbose)
     checkpoint = args.sam3_checkpoint
     if checkpoint is None and os.environ.get("SAM3_CHECKPOINT"):
         checkpoint = Path(os.environ["SAM3_CHECKPOINT"])

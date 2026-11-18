@@ -1,9 +1,4 @@
-"""Thin online-model bridge to the host VGGT package.
-
-AdaVGGT owns adaptation logic, but not a private VGGT source copy. The model,
-image preprocessing, and pose decoder come from the host VGGT repository.
-VGGT-Long remains an independent backend used only for loop caches.
-"""
+"""Load the bundled VGGT implementation, including AdaVGGT's camera head."""
 from __future__ import annotations
 
 import importlib
@@ -17,7 +12,7 @@ from typing import Any
 
 
 _PACKAGE_ROOT = Path(__file__).resolve().parents[1]
-_DEFAULT_ROOT = _PACKAGE_ROOT.parent
+_DEFAULT_ROOT = _PACKAGE_ROOT / "vggt"
 _REQUIRED = (
     "vggt/models/vggt.py",
     "vggt/utils/load_fn.py",
@@ -32,9 +27,8 @@ def source_root() -> Path:
     missing = [name for name in _REQUIRED if not (root / name).is_file()]
     if missing:
         raise ImportError(
-            "AdaVGGT requires the host VGGT package under "
-            f"{_DEFAULT_ROOT}; missing {', '.join(missing)}. Set "
-            "ADAVGGT_VGGT_ROOT to the repository root if it lives elsewhere."
+            f"VGGT source not found at {root}: missing {', '.join(missing)}. "
+            "Use the bundled vggt/ directory with AdaVGGT's modified camera head."
         )
     return root
 
@@ -94,10 +88,6 @@ def load_backend() -> dict[str, Any]:
         model = _import("vggt.models.vggt", package_root)
         loading = _import("vggt.utils.load_fn", package_root)
         pose = _import("vggt.utils.pose_enc", package_root)
-    except Exception as error:
-        raise ImportError(
-            f"failed to import host VGGT from {root}: {type(error).__name__}: {error}"
-        ) from error
     finally:
         sys.path[:] = saved_path
     return {
@@ -111,13 +101,8 @@ def load_backend() -> dict[str, Any]:
 
 
 def create_vggt(*, enable_point: bool = False, enable_track: bool = False):
-    """Construct upstream VGGT and discard heads unused by online adaptation."""
-    model = load_backend()["VGGT"]()
-    if not enable_point:
-        model.point_head = None
-    if not enable_track:
-        model.track_head = None
-    return model
+    """Construct the bundled model with the requested prediction heads."""
+    return load_backend()["VGGT"](enable_point=enable_point, enable_track=enable_track)
 
 
 def load_and_preprocess_images(*args, **kwargs):
