@@ -18,10 +18,11 @@
   <header class="site-header">
     <a class="wordmark" href="#top" aria-label="AdaVGGT home"><span class="wordmark-mark">A</span><span>AdaVGGT</span></a>
     <nav class="main-nav" aria-label="Main navigation">
-      <a href="#evidence">Results</a>
-      <a class="nav-optional" href="#depth">Depth</a>
+      <a href="#evidence">Tracking</a>
+      <a href="#depth">Depth</a>
       <a class="nav-optional" href="#scenes">Geometry</a>
       <a href="#method">Method</a>
+      <a href="#efficiency">Efficiency</a>
     </nav>
   </header>
 
@@ -41,7 +42,7 @@
           <span><sup>2</sup>Westlake University</span>
           <span><sup>3</sup>Partica.ai</span>
         </div>
-        <p class="hero-lede">AdaVGGT adapts the depth and camera heads of VGGT to each input video using photometric and depth consistency losses. The backbone remains frozen.</p>
+        <p class="hero-lede">AdaVGGT combines the geometric priors of feed-forward prediction with the scene-specific refinement of per-scene optimization. It adapts VGGT’s depth and camera heads on the input video while keeping the backbone frozen.</p>
         <div class="hero-actions" aria-label="Paper and code">
           <!-- Replace this disabled button with an anchor when the arXiv URL is available. -->
           <button id="arxiv-link" class="button button-pending" type="button" disabled title="arXiv link coming soon" aria-label="arXiv, coming soon">
@@ -71,38 +72,127 @@
         <div class="metric compact"><span class="metric-value">66<span class="unit">%</span></span><span class="metric-label">error reduction</span></div>
       </div>
       <p class="source-line">Raw VGGT and AdaVGGT use the same chunking, RANSAC stitching, and calibrated camera intrinsics. ATE RMSE is reported in meters.</p>
-    </section>
 
-    <section class="trajectory section-wrap" aria-labelledby="trajectory-title">
-      <div class="section-kicker"><span>02</span><span class="kicker-line"></span><span>TRAJECTORIES</span></div>
-      <div class="section-heading-row"><div><h2 id="trajectory-title">Camera<br><span>trajectories</span></h2><p>Estimated camera paths alongside ground truth. Select a sequence to compare raw VGGT with AdaVGGT.</p></div><div class="video-controls" role="group" aria-label="Trajectory sequence"><button class="sequence-tab is-active" data-trajectory="02" type="button" aria-pressed="true"><img src="assets/kitti_seq02_selector.jpg" alt="" width="480" height="192"><span>SEQ 02</span></button><button class="sequence-tab" data-trajectory="08" type="button" aria-pressed="false"><img src="assets/kitti_seq08_selector.jpg" alt="" width="480" height="192"><span>SEQ 08</span></button></div></div>
-      <div class="trajectory-grid">
-        <div class="video-stage">
+      <figure class="pdf-figure pdf-frame tracking-bev">
+        <img src="assets/trajectories.png" alt="Bird’s-eye-view trajectories for six KITTI sequences: raw VGGT and AdaVGGT against ground truth" width="2400" height="1096" loading="lazy">
+        <figcaption><span class="figure-index">BEV</span><span>Six KITTI sequences. Ground truth in black, raw VGGT in blue, and AdaVGGT in pink.</span><a class="pdf-open-link" href="assets/trajectories.pdf">PDF</a></figcaption>
+      </figure>
+      <div class="tracking-motion">
+        <div class="tracking-motion-heading"><div><h3>Trajectories over time</h3><p>Select a sequence to compare the camera paths as frames arrive.</p></div>
+          <div class="video-controls" role="group" aria-label="Trajectory sequence"><button class="sequence-tab is-active" data-trajectory="02" type="button" aria-pressed="true"><img src="assets/kitti_seq02_selector.jpg" alt="" width="480" height="192"><span>SEQ 02</span></button><button class="sequence-tab" data-trajectory="08" type="button" aria-pressed="false"><img src="assets/kitti_seq08_selector.jpg" alt="" width="480" height="192"><span>SEQ 08</span></button></div>
+        </div>
+        <div class="video-stage tracking-video">
           <video id="trajectory-video" class="feature-video" controls playsinline preload="metadata">
             <source data-video-source="webm" src="assets/kitti_seq02_raw_tta_bev.webm" type="video/webm">
             <source data-video-source="mp4" src="assets/kitti_seq02_raw_tta_bev.mp4" type="video/mp4">
           </video>
           <div class="video-meta"><span><i class="swatch swatch-raw"></i>RAW VGGT</span><span><i class="swatch swatch-tta"></i>ADAVGGT</span><span><i class="swatch swatch-gt"></i>GROUND TRUTH</span><span class="meta-spacer"></span><span class="mono">300 FRAMES | 20 FPS</span></div>
         </div>
-        <figure class="pdf-figure pdf-frame trajectory-paper"><img src="assets/trajectories.png" alt="KITTI bird's-eye-view trajectories from the paper" width="2400" height="1096" loading="lazy"><figcaption><span class="figure-index">PAPER</span><span>Bird's-eye-view trajectories on KITTI Odometry. Raw and adapted paths use identical RANSAC chunk stitching.</span><a class="pdf-open-link" href="assets/trajectories.pdf">PDF</a></figcaption></figure>
       </div>
     </section>
 
     <section class="depth section-wrap" id="depth" aria-labelledby="depth-title">
-      <div class="section-kicker"><span>03</span><span class="kicker-line"></span><span>DEPTH QUALITY</span></div>
-      <div class="depth-layout">
-        <div class="depth-copy">
-          <h2 id="depth-title">Depth<br><span>estimation</span></h2>
-          <p>Median-scaled AbsRel on KITTI Depth decreases from 0.064 to 0.060 across 13 camera streams.</p>
-          <div class="depth-metric" aria-label="KITTI Depth AbsRel result"><div><span class="depth-value">0.064</span><span class="depth-label">Raw VGGT<br>median-scaled AbsRel</span></div><span class="depth-arrow" aria-hidden="true">&#8594;</span><div><span class="depth-value depth-value-accent">0.060</span><span class="depth-label">AdaVGGT<br>median-scaled AbsRel</span></div></div>
-          <p class="depth-note">Depth comparisons on 7Scenes, ScanNet++, KITTI, and VKITTI2.</p>
-        </div>
-        <figure class="pdf-figure pdf-frame depth-paper"><img src="assets/depth.png" alt="Qualitative depth estimation results from the paper" width="2400" height="1360" loading="lazy"><figcaption><span class="figure-index">PAPER</span><span>Input RGB, ground truth, raw VGGT, and AdaVGGT adapted depth maps.</span><a class="pdf-open-link" href="assets/depth.pdf">PDF</a></figcaption></figure>
+      <div class="section-kicker"><span>02</span><span class="kicker-line"></span><span>INDOOR / OUTDOOR</span></div>
+      <div class="section-heading-row"><div><h2 id="depth-title">Depth<br><span>estimation</span></h2></div><p>Median-scaled AbsRel across four datasets. Each comparison shows the input, ground truth, raw VGGT, and AdaVGGT.</p></div>
+      <div class="depth-results">
+        <article class="depth-result" data-dataset="kitti" aria-labelledby="depth-kitti-title">
+          <div class="depth-result-heading"><h3 id="depth-kitti-title">KITTI Depth</h3><span class="domain-label">Outdoor</span></div>
+          <div class="depth-score"><span class="depth-score-label">Dataset AbsRel <span aria-hidden="true">↓</span></span><span class="raw-score">0.064</span><span class="score-arrow" aria-hidden="true">→</span><strong>0.060</strong></div>
+          <div class="depth-comparison">
+              <figure class="depth-tile">
+                <img src="assets/depth/kitti-rgb.webp" alt="KITTI Depth: Input RGB" width="560" height="165" loading="lazy">
+                <figcaption>Input RGB</figcaption>
+              </figure>
+              <figure class="depth-tile">
+                <img src="assets/depth/kitti-gt.webp" alt="KITTI Depth: Ground truth" width="554" height="165" loading="lazy">
+                <figcaption>Ground truth</figcaption>
+              </figure>
+              <figure class="depth-tile">
+                <img src="assets/depth/kitti-raw.webp" alt="KITTI Depth: Raw VGGT" width="558" height="165" loading="lazy">
+                <figcaption>Raw VGGT</figcaption>
+              </figure>
+              <figure class="depth-tile depth-tile-adapted">
+                <img src="assets/depth/kitti-adapted.webp" alt="KITTI Depth: AdaVGGT" width="560" height="165" loading="lazy">
+                <figcaption>AdaVGGT</figcaption>
+              </figure>
+          </div>
+          <p class="depth-example-note">Shown frame: AbsRel 0.0755 → 0.0312.</p>
+        </article>
+        <article class="depth-result" data-dataset="vkitti2" aria-labelledby="depth-vkitti2-title">
+          <div class="depth-result-heading"><h3 id="depth-vkitti2-title">VKITTI2</h3><span class="domain-label">Outdoor · synthetic</span></div>
+          <div class="depth-score"><span class="depth-score-label">Dataset AbsRel <span aria-hidden="true">↓</span></span><span class="raw-score">0.065</span><span class="score-arrow" aria-hidden="true">→</span><strong>0.055</strong></div>
+          <div class="depth-comparison">
+              <figure class="depth-tile">
+                <img src="assets/depth/vkitti2-rgb.webp" alt="VKITTI2: Input RGB" width="560" height="165" loading="lazy">
+                <figcaption>Input RGB</figcaption>
+              </figure>
+              <figure class="depth-tile">
+                <img src="assets/depth/vkitti2-gt.webp" alt="VKITTI2: Ground truth" width="554" height="165" loading="lazy">
+                <figcaption>Ground truth</figcaption>
+              </figure>
+              <figure class="depth-tile">
+                <img src="assets/depth/vkitti2-raw.webp" alt="VKITTI2: Raw VGGT" width="558" height="165" loading="lazy">
+                <figcaption>Raw VGGT</figcaption>
+              </figure>
+              <figure class="depth-tile depth-tile-adapted">
+                <img src="assets/depth/vkitti2-adapted.webp" alt="VKITTI2: AdaVGGT" width="560" height="165" loading="lazy">
+                <figcaption>AdaVGGT</figcaption>
+              </figure>
+          </div>
+          <p class="depth-example-note">Shown frame: AbsRel 0.0720 → 0.0247.</p>
+        </article>
+        <article class="depth-result" data-dataset="scannet" aria-labelledby="depth-scannet-title">
+          <div class="depth-result-heading"><h3 id="depth-scannet-title">ScanNet++</h3><span class="domain-label">Indoor</span></div>
+          <div class="depth-score"><span class="depth-score-label">Dataset AbsRel <span aria-hidden="true">↓</span></span><span class="raw-score">0.043</span><span class="score-arrow" aria-hidden="true">→</span><strong>0.041</strong></div>
+          <div class="depth-comparison">
+              <figure class="depth-tile">
+                <img src="assets/depth/scannet-rgb.webp" alt="ScanNet++: Input RGB" width="560" height="412" loading="lazy">
+                <figcaption>Input RGB</figcaption>
+              </figure>
+              <figure class="depth-tile">
+                <img src="assets/depth/scannet-gt.webp" alt="ScanNet++: Ground truth" width="554" height="412" loading="lazy">
+                <figcaption>Ground truth</figcaption>
+              </figure>
+              <figure class="depth-tile">
+                <img src="assets/depth/scannet-raw.webp" alt="ScanNet++: Raw VGGT" width="558" height="412" loading="lazy">
+                <figcaption>Raw VGGT</figcaption>
+              </figure>
+              <figure class="depth-tile depth-tile-adapted">
+                <img src="assets/depth/scannet-adapted.webp" alt="ScanNet++: AdaVGGT" width="560" height="412" loading="lazy">
+                <figcaption>AdaVGGT</figcaption>
+              </figure>
+          </div>
+          <p class="depth-example-note">Shown frame: AbsRel 0.2215 → 0.0793.</p>
+        </article>
+        <article class="depth-result" data-dataset="7scenes" aria-labelledby="depth-7scenes-title">
+          <div class="depth-result-heading"><h3 id="depth-7scenes-title">7Scenes</h3><span class="domain-label">Indoor</span></div>
+          <div class="depth-score"><span class="depth-score-label">Dataset AbsRel <span aria-hidden="true">↓</span></span><span class="raw-score">0.073</span><span class="score-arrow" aria-hidden="true">→</span><strong>0.067</strong></div>
+          <div class="depth-comparison">
+              <figure class="depth-tile">
+                <img src="assets/depth/7scenes-rgb.webp" alt="7Scenes: Input RGB" width="560" height="412" loading="lazy">
+                <figcaption>Input RGB</figcaption>
+              </figure>
+              <figure class="depth-tile">
+                <img src="assets/depth/7scenes-gt.webp" alt="7Scenes: Ground truth" width="554" height="412" loading="lazy">
+                <figcaption>Ground truth</figcaption>
+              </figure>
+              <figure class="depth-tile">
+                <img src="assets/depth/7scenes-raw.webp" alt="7Scenes: Raw VGGT" width="558" height="412" loading="lazy">
+                <figcaption>Raw VGGT</figcaption>
+              </figure>
+              <figure class="depth-tile depth-tile-adapted">
+                <img src="assets/depth/7scenes-adapted.webp" alt="7Scenes: AdaVGGT" width="560" height="412" loading="lazy">
+                <figcaption>AdaVGGT</figcaption>
+              </figure>
+          </div>
+          <p class="depth-example-note">Shown frame: AbsRel 0.1328 → 0.0278.</p>
+        </article>
       </div>
+      <p class="source-line">Dataset averages and the error for each shown frame are reported separately. Lower AbsRel is better. <a class="pdf-open-link" href="assets/depth.pdf">Full comparison PDF</a></p>
     </section>
 
     <section class="scenes section-wrap" id="scenes" aria-labelledby="scenes-title">
-      <div class="section-kicker"><span>04</span><span class="kicker-line"></span><span>GEOMETRY QUALITY</span></div>
+      <div class="section-kicker"><span>03</span><span class="kicker-line"></span><span>GEOMETRY QUALITY</span></div>
       <div class="section-heading-row"><div><h2 id="scenes-title">3D<br><span>reconstruction</span></h2><p>Raw and adapted point clouds rendered from the same viewpoint. Select a case to compare the accumulated reconstructions.</p></div><div class="scene-count mono">3 KITTI CASES<br><span>RAW / ADAPTED</span></div></div>
       <div class="geometry-grid">
         <div class="scene-layout">
@@ -125,7 +215,7 @@
     </section>
 
     <section class="method section-wrap" id="method" aria-labelledby="method-title">
-      <div class="section-kicker"><span>05</span><span class="kicker-line"></span><span>METHOD</span></div>
+      <div class="section-kicker"><span>04</span><span class="kicker-line"></span><span>METHOD</span></div>
       <div class="method-intro">
         <h2 id="method-title">Online<br><span>adaptation</span></h2>
         <p>The backbone is frozen; LoRA adapters in the depth and camera heads are optimized on the input video.</p>
@@ -179,6 +269,31 @@
           <div class="method-pdf-viewport method-wide-figure mask-figure"><img src="assets/masks.png" alt="AdaVGGT composite validity masks" width="2400" height="307" loading="lazy" aria-describedby="method-mask-caption"></div>
         </figure>
       </div>
+    </section>
+
+    <section class="efficiency section-wrap" id="efficiency" aria-labelledby="efficiency-title">
+      <div class="section-kicker"><span>05</span><span class="kicker-line"></span><span>RUNTIME / GPU MEMORY</span></div>
+      <div class="section-heading-row"><div><h2 id="efficiency-title">Time &amp;<br><span>memory</span></h2></div><p>KITTI Odometry, 60-frame chunks with 30-frame overlap. The frozen backbone features are cached; updates run on the depth and camera heads.</p></div>
+      <div class="efficiency-highlights">
+        <div><span class="efficiency-value">0.41<span>s</span></span><span class="efficiency-label">Amortized time per update</span></div>
+        <div><span class="efficiency-value">26.42<span>GiB</span></span><span class="efficiency-label">Peak allocated GPU memory</span></div>
+        <div><span class="efficiency-value">70</span><span class="efficiency-label">Updates per chunk</span></div>
+      </div>
+      <div class="efficiency-table-wrap">
+        <table class="results-table">
+          <caption>KITTI efficiency comparison</caption>
+          <thead><tr><th scope="col">Metric</th><th scope="col">VGGT-Align</th><th scope="col" class="ours-column">AdaVGGT</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Mean ATE <span>(m, ↓)</span></th><td>18.06</td><td class="ours-column">6.15</td></tr>
+            <tr><th scope="row">Total measured time <span>(s)</span></th><td>22,194.32</td><td class="ours-column">22,206.29</td></tr>
+            <tr><th scope="row">Mean updates per chunk</th><td>38.50</td><td class="ours-column">70.00</td></tr>
+            <tr><th scope="row">Peak allocated memory <span>(GiB)</span></th><td>12.36</td><td class="ours-column">26.42</td></tr>
+            <tr><th scope="row">Peak reserved memory <span>(GiB)</span></th><td>13.04</td><td class="ours-column">39.64</td></tr>
+            <tr><th scope="row">Maximum device memory <span>(GiB)</span></th><td>13.73</td><td class="ours-column">40.35</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="source-line">Measured over 769 chunks from KITTI sequences 00–10. Total time includes loading, warmup, data transfer, geometric preparation, adaptation, and final inference. Both methods use calibrated intrinsics and the same output pipeline.</p>
     </section>
 
   </main>
