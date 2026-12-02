@@ -1,6 +1,8 @@
 # AdaVGGT
 
-**Self-Supervised Test-Time Adaptation for Video-based 3D Reconstruction**
+**AdaVGGT: Self-Supervised Test-Time Adaptation of VGGT**
+
+[Project website](https://shaoyaoqw.github.io/AdaVGGT/)
 
 AdaVGGT adapts VGGT to a video at test time using photometric reprojection and cross-frame depth consistency. It caches frozen aggregator features, updates rank-8 LoRA parameters in the depth and camera heads, and carries adapter parameters and Adam state across overlapping windows.
 

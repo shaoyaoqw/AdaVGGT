@@ -8,9 +8,9 @@
   };
   const pointcloudVideo = document.querySelector("#pointcloud-video");
   const pointcloudSources = {
-    "030": { webm: "assets/pointcloud_seq01_case030_cumulative.webm", mp4: "assets/pointcloud_seq01_case030_cumulative.mp4", label: "CASE 030 / SEQ 01 / CENTER 1005", note: "Frames are accumulated without discarding earlier points. Raw VGGT and AdaVGGT are independently aligned to KITTI ground truth, then rendered in the same fixed center-frame GT coordinate system." },
-    "038": { webm: "assets/pointcloud_seq02_case038_cumulative.webm", mp4: "assets/pointcloud_seq02_case038_cumulative.mp4", label: "CASE 038 / SEQ 02 / CENTER 1665", note: "Matched frames and camera parameters isolate the change in reconstruction quality between Raw VGGT and AdaVGGT." },
-    "027": { webm: "assets/pointcloud_seq06_case027_cumulative.webm", mp4: "assets/pointcloud_seq06_case027_cumulative.mp4", label: "CASE 027 / SEQ 06 / CENTER 675", note: "Compare sharper objects, more consistent structure, and a cleaner road surface as the same sequence is reconstructed." }
+    "030": { webm: "assets/pointcloud_seq01_case030_cumulative.webm", mp4: "assets/pointcloud_seq01_case030_cumulative.mp4", label: "CASE 030 / SEQ 01 / CENTER 1005", note: "KITTI sequence 01, centered at frame 1005. Both point clouds are aligned to ground truth and rendered in the center frame's coordinate system." },
+    "038": { webm: "assets/pointcloud_seq02_case038_cumulative.webm", mp4: "assets/pointcloud_seq02_case038_cumulative.mp4", label: "CASE 038 / SEQ 02 / CENTER 1665", note: "KITTI sequence 02, centered at frame 1665. Raw and adapted point clouds share the same rendering viewpoint." },
+    "027": { webm: "assets/pointcloud_seq06_case027_cumulative.webm", mp4: "assets/pointcloud_seq06_case027_cumulative.mp4", label: "CASE 027 / SEQ 06 / CENTER 675", note: "KITTI sequence 06, centered at frame 675. Raw and adapted point clouds share the same rendering viewpoint." }
   };
 
   function replaceVideoSources(video, sourceMap) {

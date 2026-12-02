@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b10">
+  <meta name="description" content="AdaVGGT: Self-Supervised Test-Time Adaptation of VGGT. Online adaptation of depth and camera heads for video 3D reconstruction.">
+  <meta name="author" content="Yao Shan, Xingyu Chen, Yuliang Xiu, Naiyan Wang">
+  <meta property="og:title" content="AdaVGGT: Self-Supervised Test-Time Adaptation of VGGT">
+  <meta property="og:description" content="Online adaptation of VGGT's depth and camera heads using photometric and depth consistency losses.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://shaoyaoqw.github.io/AdaVGGT/">
+  <title>AdaVGGT: Self-Supervised Test-Time Adaptation of VGGT</title>
+  <link rel="canonical" href="https://shaoyaoqw.github.io/AdaVGGT/">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="#top" aria-label="AdaVGGT home"><span class="wordmark-mark">A</span><span>AdaVGGT</span></a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="#evidence">Results</a>
+      <a class="nav-optional" href="#depth">Depth</a>
+      <a class="nav-optional" href="#scenes">Geometry</a>
+      <a href="#method">Method</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero section-wrap" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span>Video 3D reconstruction</p>
+        <h1 id="hero-title" aria-label="AdaVGGT: Self-Supervised Test-Time Adaptation of VGGT">AdaVGGT<span class="hero-title-line">Self-Supervised Test-Time Adaptation of VGGT</span></h1>
+        <div class="hero-authors" aria-label="Authors">
+          <span>Yao Shan<sup>1</sup></span>
+          <span>Xingyu Chen<sup>2</sup></span>
+          <span>Yuliang Xiu<sup>2,3</sup></span>
+          <span>Naiyan Wang<sup>3</sup></span>
+        </div>
+        <div class="hero-affiliations" aria-label="Affiliations">
+          <span><sup>1</sup>Beihang University</span>
+          <span><sup>2</sup>Westlake University</span>
+          <span><sup>3</sup>Partica.ai</span>
+        </div>
+        <p class="hero-lede">AdaVGGT adapts the depth and camera heads of VGGT to each input video using photometric and depth consistency losses. The backbone remains frozen.</p>
+        <div class="hero-actions" aria-label="Paper and code">
+          <!-- Replace this disabled button with an anchor when the arXiv URL is available. -->
+          <button id="arxiv-link" class="button button-pending" type="button" disabled title="arXiv link coming soon" aria-label="arXiv, coming soon">
+            <span class="resource-icon resource-icon-arxiv" aria-hidden="true"></span>
+            <span>arXiv</span><span class="resource-status">Coming soon</span>
+          </button>
+          <a class="button button-primary" href="https://github.com/shaoyaoqw/AdaVGGT" target="_blank" rel="noopener noreferrer" aria-label="Code on GitHub">
+            <span class="resource-icon resource-icon-github" aria-hidden="true"></span>
+            <span>Code</span>
+          </a>
+        </div>
+      </div>
+      <div class="hero-media pdf-frame pdf-hero" data-pdf="assets/teaser.pdf">
+        <img src="assets/teaser.png" alt="AdaVGGT teaser figure" width="2400" height="1275" loading="eager" fetchpriority="high">
+        <p class="embedded-caption"><span class="figure-index">TEASER</span><span>KITTI Odometry / sequence 02</span><a class="pdf-open-link" href="assets/teaser.pdf">PDF</a></p>
+      </div>
+    </section>
+
+    <section class="impact section-wrap" id="evidence" aria-labelledby="impact-title">
+      <div class="section-kicker"><span>01</span><span class="kicker-line"></span><span>KITTI ODOMETRY</span></div>
+      <div class="impact-heading"><h2 id="impact-title">Camera<br><span>tracking</span></h2><p>Mean trajectory error over KITTI Odometry sequences 00–10, measured after loop closure.</p></div>
+      <div class="metric-strip">
+        <div class="metric"><span class="metric-value">18.09<span class="unit">m</span></span><span class="metric-label">Raw VGGT | mean post-loop ATE RMSE</span></div>
+        <div class="metric-arrow" aria-hidden="true">&#8594;</div>
+        <div class="metric metric-highlight"><span class="metric-value">6.15<span class="unit">m</span></span><span class="metric-label">AdaVGGT | mean post-loop ATE RMSE</span></div>
+        <div class="metric-divider"></div>
+        <div class="metric compact"><span class="metric-value">66<span class="unit">%</span></span><span class="metric-label">error reduction</span></div>
+      </div>
+      <p class="source-line">Raw VGGT and AdaVGGT use the same chunking, RANSAC stitching, and calibrated camera intrinsics. ATE RMSE is reported in meters.</p>
+    </section>
+
+    <section class="trajectory section-wrap" aria-labelledby="trajectory-title">
+      <div class="section-kicker"><span>02</span><span class="kicker-line"></span><span>TRAJECTORIES</span></div>
+      <div class="section-heading-row"><div><h2 id="trajectory-title">Camera<br><span>trajectories</span></h2><p>Estimated camera paths alongside ground truth. Select a sequence to compare raw VGGT with AdaVGGT.</p></div><div class="video-controls" role="group" aria-label="Trajectory sequence"><button class="sequence-tab is-active" data-trajectory="02" type="button" aria-pressed="true"><img src="assets/kitti_seq02_selector.jpg" alt="" width="480" height="192"><span>SEQ 02</span></button><button class="sequence-tab" data-trajectory="08" type="button" aria-pressed="false"><img src="assets/kitti_seq08_selector.jpg" alt="" width="480" height="192"><span>SEQ 08</span></button></div></div>
+      <div class="trajectory-grid">
+        <div class="video-stage">
+          <video id="trajectory-video" class="feature-video" controls playsinline preload="metadata">
+            <source data-video-source="webm" src="assets/kitti_seq02_raw_tta_bev.webm" type="video/webm">
+            <source data-video-source="mp4" src="assets/kitti_seq02_raw_tta_bev.mp4" type="video/mp4">
+          </video>
+          <div class="video-meta"><span><i class="swatch swatch-raw"></i>RAW VGGT</span><span><i class="swatch swatch-tta"></i>ADAVGGT</span><span><i class="swatch swatch-gt"></i>GROUND TRUTH</span><span class="meta-spacer"></span><span class="mono">300 FRAMES | 20 FPS</span></div>
+        </div>
+        <figure class="pdf-figure pdf-frame trajectory-paper"><img src="assets/trajectories.png" alt="KITTI bird's-eye-view trajectories from the paper" width="2400" height="1096" loading="lazy"><figcaption><span class="figure-index">PAPER</span><span>Bird's-eye-view trajectories on KITTI Odometry. Raw and adapted paths use identical RANSAC chunk stitching.</span><a class="pdf-open-link" href="assets/trajectories.pdf">PDF</a></figcaption></figure>
+      </div>
+    </section>
+
+    <section class="depth section-wrap" id="depth" aria-labelledby="depth-title">
+      <div class="section-kicker"><span>03</span><span class="kicker-line"></span><span>DEPTH QUALITY</span></div>
+      <div class="depth-layout">
+        <div class="depth-copy">
+          <h2 id="depth-title">Depth<br><span>estimation</span></h2>
+          <p>Median-scaled AbsRel on KITTI Depth decreases from 0.064 to 0.060 across 13 camera streams.</p>
+          <div class="depth-metric" aria-label="KITTI Depth AbsRel result"><div><span class="depth-value">0.064</span><span class="depth-label">Raw VGGT<br>median-scaled AbsRel</span></div><span class="depth-arrow" aria-hidden="true">&#8594;</span><div><span class="depth-value depth-value-accent">0.060</span><span class="depth-label">AdaVGGT<br>median-scaled AbsRel</span></div></div>
+          <p class="depth-note">Depth comparisons on 7Scenes, ScanNet++, KITTI, and VKITTI2.</p>
+        </div>
+        <figure class="pdf-figure pdf-frame depth-paper"><img src="assets/depth.png" alt="Qualitative depth estimation results from the paper" width="2400" height="1360" loading="lazy"><figcaption><span class="figure-index">PAPER</span><span>Input RGB, ground truth, raw VGGT, and AdaVGGT adapted depth maps.</span><a class="pdf-open-link" href="assets/depth.pdf">PDF</a></figcaption></figure>
+      </div>
+    </section>
+
+    <section class="scenes section-wrap" id="scenes" aria-labelledby="scenes-title">
+      <div class="section-kicker"><span>04</span><span class="kicker-line"></span><span>GEOMETRY QUALITY</span></div>
+      <div class="section-heading-row"><div><h2 id="scenes-title">3D<br><span>reconstruction</span></h2><p>Raw and adapted point clouds rendered from the same viewpoint. Select a case to compare the accumulated reconstructions.</p></div><div class="scene-count mono">3 KITTI CASES<br><span>RAW / ADAPTED</span></div></div>
+      <div class="geometry-grid">
+        <div class="scene-layout">
+          <div class="scene-tabs" role="tablist" aria-label="Point cloud scenes">
+            <button class="scene-tab is-active" type="button" role="tab" aria-selected="true" data-scene="038"><img src="assets/kitti_seq02_case038_frame1665.jpg" alt="" width="480" height="192"><span class="scene-tab-id">CASE 038</span><span class="scene-tab-meta">SEQ 02 | FRAME 1665</span><span class="scene-tab-arrow">&#8599;</span></button>
+            <button class="scene-tab" type="button" role="tab" aria-selected="false" data-scene="027"><img src="assets/kitti_seq06_case027_frame675.jpg" alt="" width="480" height="192"><span class="scene-tab-id">CASE 027</span><span class="scene-tab-meta">SEQ 06 | FRAME 675</span><span class="scene-tab-arrow">&#8599;</span></button>
+            <button class="scene-tab" type="button" role="tab" aria-selected="false" data-scene="030"><img src="assets/kitti_seq01_case030_frame1005.jpg" alt="" width="480" height="192"><span class="scene-tab-id">CASE 030</span><span class="scene-tab-meta">SEQ 01 | FRAME 1005</span><span class="scene-tab-arrow">&#8599;</span></button>
+          </div>
+          <div class="scene-player">
+            <video id="pointcloud-video" class="feature-video" controls playsinline preload="metadata">
+              <source data-video-source="webm" src="assets/pointcloud_seq02_case038_cumulative.webm" type="video/webm">
+              <source data-video-source="mp4" src="assets/pointcloud_seq02_case038_cumulative.mp4" type="video/mp4">
+            </video>
+            <div class="video-meta"><span><i class="swatch swatch-raw"></i>RAW VGGT</span><span><i class="swatch swatch-tta"></i>ADAVGGT</span><span class="meta-spacer"></span><span id="scene-video-label" class="mono">CASE 038 / SEQ 02 / CENTER 1665</span></div>
+            <p id="scene-video-note" class="scene-video-note">KITTI sequence 02, centered at frame 1665. Raw and adapted point clouds share the same rendering viewpoint.</p>
+          </div>
+        </div>
+        <figure class="pdf-figure pdf-frame geometry-paper"><img src="assets/pointcloud.png" alt="KITTI point-cloud reconstructions from the paper" width="2400" height="1054" loading="lazy"><figcaption><span class="figure-index">PAPER</span><span>Point-cloud reconstructions on KITTI Odometry rendered under identical viewpoints and camera parameters.</span><a class="pdf-open-link" href="assets/pointcloud.pdf">PDF</a></figcaption></figure>
+      </div>
+    </section>
+
+    <section class="method section-wrap" id="method" aria-labelledby="method-title">
+      <div class="section-kicker"><span>05</span><span class="kicker-line"></span><span>METHOD</span></div>
+      <div class="method-intro">
+        <h2 id="method-title">Online<br><span>adaptation</span></h2>
+        <p>The backbone is frozen; LoRA adapters in the depth and camera heads are optimized on the input video.</p>
+      </div>
+
+      <ol class="method-flow" aria-label="AdaVGGT adaptation stages">
+        <li class="method-step">
+          <div class="method-step-label"><span>01</span><span>FEATURE EXTRACTION</span></div>
+          <h3>Cache backbone features</h3>
+          <p>Extract features once per chunk. Zero-initialized LoRA corrections preserve the pretrained predictions before adaptation.</p>
+          <span class="method-step-meta">ONE BACKBONE PASS / CHUNK</span>
+        </li>
+        <li class="method-step">
+          <div class="method-step-label"><span>02</span><span>JOINT OPTIMIZATION</span></div>
+          <h3>Adapt depth and pose</h3>
+          <p>Update both heads using photometric reprojection and cross-frame depth consistency losses.</p>
+          <span class="method-step-meta">DEPTH + POSE / JOINTLY UPDATED</span>
+        </li>
+        <li class="method-step">
+          <div class="method-step-label"><span>03</span><span>STATE PROPAGATION</span></div>
+          <h3>Propagate adapter state</h3>
+          <p>Initialize the next overlapping chunk with the adapted LoRA parameters and Adam optimizer state.</p>
+          <span class="method-step-meta">PARAMETERS + OPTIMIZER STATE</span>
+        </li>
+      </ol>
+
+      <div class="method-proof" aria-label="Adaptation settings on KITTI Odometry">
+        <div class="method-proof-item"><span class="method-proof-value">60<span>frames</span></span><span class="method-proof-label">chunk length</span></div>
+        <div class="method-proof-item"><span class="method-proof-value">30<span>frames</span></span><span class="method-proof-label">overlap between chunks</span></div>
+        <div class="method-proof-item"><span class="method-proof-value">70</span><span class="method-proof-label">updates per chunk</span></div>
+      </div>
+      <p class="method-proof-note">KITTI Odometry experiments use calibrated camera intrinsics.</p>
+
+      <div class="method-pipeline">
+        <div class="method-figure-heading">
+          <div><span class="figure-index">A / PIPELINE</span><h3>Adaptation pipeline</h3></div>
+        </div>
+        <figure class="pdf-figure pdf-frame method-main-figure">
+          <div class="method-pdf-viewport method-main-media"><img src="assets/pipeline.png" alt="AdaVGGT adaptation pipeline" width="2400" height="1371" loading="lazy" aria-describedby="method-pipeline-caption"></div>
+          <figcaption id="method-pipeline-caption"><span class="figure-index">PIPELINE</span><span>Joint LoRA updates on depth and camera heads using photometric and depth consistency losses.</span><a class="pdf-open-link" href="assets/pipeline.pdf">Open PDF</a></figcaption>
+        </figure>
+      </div>
+
+      <div class="method-details">
+        <figure class="pdf-figure pdf-frame method-detail">
+          <figcaption id="method-state-caption" class="method-detail-copy"><span class="figure-index">B / STATE PROPAGATION</span><h3>Adapter and optimizer state</h3><p>Pass the adapted LoRA weights and Adam moments to the next overlapping chunk.</p><a class="pdf-open-link" href="assets/carry.pdf">Open PDF</a></figcaption>
+          <div class="method-pdf-viewport method-wide-figure state-figure"><img src="assets/carry.png" alt="AdaVGGT state propagation across video chunks" width="2400" height="423" loading="lazy" aria-describedby="method-state-caption"></div>
+        </figure>
+        <figure class="pdf-figure pdf-frame method-detail">
+          <figcaption id="method-mask-caption" class="method-detail-copy"><span class="figure-index">C / VALIDITY MASKS</span><h3>Pixels used for supervision</h3><p>Projection validity, sky, auto-masking, and scale consistency determine which pixels contribute to the loss.</p><a class="pdf-open-link" href="assets/masks.pdf">Open PDF</a></figcaption>
+          <div class="method-pdf-viewport method-wide-figure mask-figure"><img src="assets/masks.png" alt="AdaVGGT composite validity masks" width="2400" height="307" loading="lazy" aria-describedby="method-mask-caption"></div>
+        </figure>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer section-wrap"><span>AdaVGGT</span><span>Self-Supervised Test-Time Adaptation of VGGT</span><a href="https://github.com/shaoyaoqw/AdaVGGT" target="_blank" rel="noopener noreferrer">GitHub</a></footer>
+  <script src="app.js" defer></script>
+</body>
+</html>
