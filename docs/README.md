@@ -12,9 +12,8 @@ Local preview from the repository root:
 python3 -m http.server 8000 --directory docs
 ```
 
-To add the arXiv link, replace the disabled `#arxiv-link` button in
-`index.html` with an `<a>` using the same icon and an `href` pointing to the
-paper. Remove `disabled`, `button-pending`, and the “Coming soon” label.
+The `#arxiv-link` button in `index.html` links to the paper:
+[arXiv:2612.03732](https://arxiv.org/abs/2612.03732).
 
 Icon sources and licenses are listed in `assets/icons/NOTICE.md`.
 

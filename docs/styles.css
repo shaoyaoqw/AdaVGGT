@@ -50,11 +50,11 @@ h2 span { color: var(--lime); }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding: 12px 15px; border: 1px solid var(--lime); border-radius: 0; font-size: .82rem; line-height: 1.25; transition: background .2s, color .2s; }
 .button-primary { color: var(--bg); background: var(--lime); }
 .button-primary:hover { color: var(--bg); background: #d0ffe1; }
-.button-pending { color: var(--muted); background: var(--surface); border-color: var(--line); cursor: default; opacity: 1; }
+.button-secondary { color: var(--lime); background: var(--surface); }
+.button-secondary:hover { color: var(--bg); background: var(--lime); }
 .resource-icon { display: block; flex: 0 0 20px; width: 20px; height: 20px; background: currentColor; mask: var(--icon) center / contain no-repeat; }
 .resource-icon-arxiv { --icon: url("assets/icons/arxiv.svg"); }
 .resource-icon-github { --icon: url("assets/icons/github.svg"); }
-.resource-status { padding-left: 10px; border-left: 1px solid var(--line); color: var(--muted); font-size: .65rem; }
 
 .pdf-frame { position: relative; background: transparent; border: 0; }
 .pdf-frame img { display: block; width: 100%; height: auto; border: 0; }
